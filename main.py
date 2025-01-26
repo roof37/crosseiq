@@ -1,7 +1,7 @@
 from flask import Flask, render_template
 from page1 import page1
 import webbrowser
-
+print("hi")
 
 app = Flask(__name__)
 app.register_blueprint(page1, url_prefix="")

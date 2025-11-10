@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Contact — CrosseIQ{% endblock %}
+
+{% block content %}
+<section class="about" style="max-width:800px; margin:4rem auto 2rem auto; padding:2rem; background:#ffffff; border-radius:8px;">
+  <h2 style="color:#18453B; font-size:2rem; margin-bottom:1rem;">About Me</h2>
+  <p style="color:#333; font-size:1.1rem; line-height:1.7;">
+    My name is Ralph Halabi, and I built <strong>CrosseIQ</strong> to bring data and analytics to every level of lacrosse. As a sports analyst for the Penn State Men's Lacrosse Program, I’ve seen firsthand how many talented athletes in the MCLA, club, D2, and D3 levels go unnoticed. This platform is designed to change that by giving scouts, coaches, and players the tools to measure performance, compare talent, and help the game grow through better information.
+  </p>
+</section>
+
+<section class="contact" style="max-width:800px; margin:2rem auto 4rem auto; padding:2rem; background:#f0f5f1; border-radius:8px;">
+  <h2 style="color:#18453B; font-size:2rem; margin-bottom:1rem;">Contact CrosseIQ</h2>
+  <p style="color:#333; font-size:1.1rem; margin-bottom:2rem;">
+    Have questions, ideas, or want to collaborate? I'm always open to connecting with coaches, players, and programs passionate about growing the game.
+  </p>
+  <form action="#" method="POST" style="display:flex; flex-direction:column; gap:1.2rem;">
+    <input type="text" name="name" placeholder="Your Name" required style="padding:0.8rem; border:1px solid #ccc; border-radius:6px;">
+    <input type="email" name="email" placeholder="Your Email" required style="padding:0.8rem; border:1px solid #ccc; border-radius:6px;">
+    <textarea name="message" placeholder="Your Message" rows="5" required style="padding:0.8rem; border:1px solid #ccc; border-radius:6px; resize:none;"></textarea>
+    <button type="submit" style="background:#18453B; color:#fff; font-weight:600; padding:0.8rem; border:none; border-radius:6px; cursor:pointer; transition:0.3s;">Send Message</button>
+  </form>
+</section>
+{% endblock %}

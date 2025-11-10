@@ -1,29 +1,81 @@
-/* styles.css */
-
+/* General Styles */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 body {
-    font-family: Arial, sans-serif;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100vh;
-    margin: 0;
-    background-color: #f4f4f9;
-    color: #333;
-    text-align: center;
+  font-family: 'Montserrat', sans-serif;
+  background-color: #f4f4f4;
+  color: #333;
+  line-height: 1.6;
 }
 
-h1 {
-    font-size: 2.5rem;
-    color: #005496;
+/* Header */
+header {
+  background-color: #1E335A; /* Penn State Navy Blue */
+  padding: 40px 0;
+  text-align: center;
+}
+header h1 {
+  color: #fff;
+  font-size: 32px;
+  font-weight: 900;
+  text-transform: uppercase;
 }
 
-p {
-    font-size: 1.2rem;
-    margin: 10px 0;
+/* Main Content */
+main {
+  padding: 50px 10%;
+  display: flex;
+  justify-content: center;
+}
+.contact-section {
+  background: #fff;
+  border-radius: 10px;
+  padding: 40px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  max-width: 500px;
+  width: 100%;
+  background: linear-gradient(to bottom, #B0C9E2, #E2F1F9); /* Light pastel gradient */
+}
+.contact-info p {
+  font-size: 20px;
+  margin: 10px 0;
+  color: #333;
+}
+.contact-name {
+  font-weight: bold;
+  font-size: 24px;
+  color: #1E335A; /* Penn State Navy Blue */
+}
+.cta-container {
+  margin-top: 20px;
+}
+.cta-button {
+  padding: 12px 24px;
+  background-color: #1E335A;
+  color: white;
+  text-decoration: none;
+  font-weight: 600;
+  border-radius: 30px;
+  display: inline-block;
+  transition: background-color 0.3s ease, transform 0.3s ease;
+}
+.cta-button:hover {
+  background-color: #162F47; /* Darker shade of Navy Blue */
+  transform: scale(1.05);
 }
 
-.highlight {
-    font-weight: bold;
-    color: #0077b6;
+/* Footer */
+footer {
+  text-align: center;
+  padding: 20px;
+  background-color: #1E335A; /* Penn State Navy Blue */
+  color: white;
+}
+footer p {
+  font-size: 14px;
+  font-weight: 400;
 }

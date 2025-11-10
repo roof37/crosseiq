@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Home — CrosseIQ{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+  <div class="hero-content">
+    <h2>See the Game Differently</h2>
+    <p>From the NCAA to the MCLA, we’re redefining player development and team performance through intelligent data analytics.</p>
+    <a href="{{ url_for('scouting') }}" class="btn-primary">Explore Scouting</a>
+  </div>
+  <div class="hero-image">
+    <img src="https://cdn.images.insidelacrosse.com/auto/0225/67a9119ff0f4f/900x600/67a9119ff0f4f.jpg" alt="Lacrosse players in action" style="width: 100%; height: 100%; object-fit: cover; border-radius: 8px; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2); outline: 3px solid #2ECC71; outline-offset: -3px;">
+  </div>
+</section>
+
+<section class="problem" style="background:#ffffff; padding:4rem 2rem; text-align:left; max-width:900px; margin:0 auto;">
+  <h2 style="color:#18453B; font-size:2rem; margin-bottom:1rem;">The Problem with Lacrosse Data</h2>
+  <p style="max-width:800px; margin:0; font-size:1.1rem; line-height:1.7; color:#333;">
+    Lacrosse is one of the fastest-growing sports in the country, yet their is a lack of data infrastructure around the game. Espically across the NCAA, there’s no consistent system for capturing, or applying player data even at the Division I level. Other sports are leveraging data to gain a competitive edge so why can't lacrosse?
+  </p>
+</section>
+
+<section class="overview" style="background:#f0f5f1; padding:4rem 2rem; text-align:left; max-width:900px; margin:0 auto;">
+  <h2 style="color:#18453B; font-size:2rem; margin-bottom:1rem;">Bridging the Gap in Lacrosse Data</h2>
+  <p style="max-width:800px; margin:0; font-size:1.1rem; line-height:1.7; color:#333;">
+    Too many talented players at the MCLA, NCAA Diviion II, and Division III levels go unnoticed, not because of a lack of ability, but because of a lack of exposure. 
+    <strong>CrosseIQ</strong> was built to change that. By highlighting player using analytics. The goal is to uncover players who deserve a real chance to compete at the next level.
+  </p>
+</section>
+{% endblock %}

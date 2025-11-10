@@ -45,11 +45,23 @@
       align-items: center;
       justify-content: space-between;
       padding: 1rem 3rem;
-      border-bottom: 1px solid #e5e5e5;
       user-select: none;
       position: sticky;
       top: 0;
       z-index: 20;
+      box-shadow: 0 2px 8px rgba(28, 93, 74, 0.12);
+      border-bottom: none;
+    }
+
+    header::after {
+      content: "";
+      display: block;
+      width: 100%;
+      height: 3px;
+      background-color: var(--green-dark);
+      position: absolute;
+      bottom: 0;
+      left: 0;
     }
 
     header h1 {
@@ -71,19 +83,36 @@
       text-decoration: none;
       font-weight: 500;
       font-family: var(--font-secondary);
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       text-transform: uppercase;
-      letter-spacing: 0.1em;
-      transition: color var(--transition);
+      letter-spacing: 0.15em;
       padding: 0.25rem 0;
-      border-bottom: 2px solid transparent;
+      position: relative;
+      overflow: hidden;
+      transition: color var(--transition);
+    }
+
+    nav a::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      height: 2px;
+      background-color: var(--green-dark);
+      transition: width var(--transition), left var(--transition);
     }
 
     nav a:hover,
     nav a:focus {
       color: var(--green-dark);
-      border-bottom-color: var(--green-dark);
       outline: none;
+    }
+
+    nav a:hover::after,
+    nav a:focus::after {
+      width: 100%;
+      left: 0;
     }
 
     /* Hero Section */
@@ -118,43 +147,31 @@
       font-family: var(--font-secondary);
       font-weight: 600;
       font-size: 1.1rem;
-      color: var(--green-dark);
-      background: transparent;
+      color: var(--white);
+      background: var(--green-dark);
       border: 2px solid var(--green-dark);
       border-radius: var(--radius);
       padding: 0.75rem 2.25rem;
       cursor: pointer;
       user-select: none;
-      transition: background-color var(--transition), color var(--transition), box-shadow var(--transition);
+      transition: background-color var(--transition), color var(--transition), box-shadow var(--transition), border-color var(--transition);
       display: inline-block;
       text-decoration: none;
       position: relative;
       overflow: hidden;
     }
 
-    .btn-primary::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background: var(--green-dark);
-      transform: translateX(-100%);
-      transition: transform var(--transition);
-      z-index: 0;
-      border-radius: var(--radius);
-    }
-
     .btn-primary:hover,
     .btn-primary:focus {
-      color: var(--white);
+      color: var(--green-dark);
+      background: transparent;
       outline: none;
+      border-color: var(--green-dark);
+      box-shadow: none;
     }
 
-    .btn-primary:hover::before,
-    .btn-primary:focus::before {
-      transform: translateX(0);
+    .btn-primary::before {
+      content: none;
     }
 
     .btn-primary > span {
@@ -166,8 +183,8 @@
     main {
       flex: 1;
       max-width: 900px;
-      margin: 0 auto 6rem;
-      padding: 0 2rem;
+      margin: 0 auto 7rem;
+      padding: 0 3rem;
       font-family: var(--font-secondary);
       font-size: 1.125rem;
       line-height: 1.8;
@@ -178,11 +195,11 @@
     /* Footer */
     footer {
       background: var(--green-dark);
-      color: var(--white);
+      color: #e9e7df;
       text-align: center;
-      padding: 2rem 1rem;
+      padding: 1.5rem 1rem;
       font-family: var(--font-secondary);
-      font-size: 0.875rem;
+      font-size: 0.75rem;
       letter-spacing: 0.15em;
       text-transform: uppercase;
       user-select: none;
@@ -205,13 +222,14 @@
         gap: 1.25rem;
       }
 
-      .hero-content h2 {
-        font-size: 2.75rem;
+      main {
+        padding: 0 2rem;
+        font-size: 1rem;
+        margin-bottom: 5rem;
       }
 
-      main {
-        padding: 0 1.5rem;
-        font-size: 1rem;
+      .hero-content h2 {
+        font-size: 2.75rem;
       }
     }
   </style>

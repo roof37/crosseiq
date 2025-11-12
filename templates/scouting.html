@@ -2,11 +2,692 @@
 {% block title %}Scouting — CrosseIQ{% endblock %}
 
 {% block content %}
-<section style="max-width:900px; margin:4rem auto; padding:2rem;">
-  <h2 style="color:#18453B; font-size:2rem; margin-bottom:1rem;">Scouting Dashboard</h2>
-  <p style="font-size:1.1rem; color:#333;">
-    This section will feature player analytics, scouting tools, and performance visualizations. 
-    Here you can integrate upcoming player metrics, data tables, and filters for evaluating club, D2, and D3 athletes.
-  </p>
+<style>
+  /* Navigation Bar Styles */
+  .nav-tabs {
+    display: flex;
+    border-bottom: 3px solid #18453B; /* Spartan Green */
+    margin-bottom: 1.5rem;
+    font-weight: 700;
+    font-family: 'Arial Black', Arial, sans-serif;
+  }
+  .nav-tabs a {
+    flex: 1;
+    text-align: center;
+    padding: 0.75rem 0;
+    text-decoration: none;
+    color: #18453B; /* Spartan Green */
+    background-color: #F0F0F0; /* Light gray */
+    border: 1px solid #18453B;
+    border-bottom: none;
+    transition: background-color 0.3s ease, color 0.3s ease;
+    font-size: 1.1rem;
+  }
+  .nav-tabs a:not(:last-child) {
+    border-right: none;
+  }
+  .nav-tabs a.active,
+  .nav-tabs a:hover {
+    background-color: #1E5C4A; /* Slightly lighter green */
+    color: #FFFFFF;
+    cursor: pointer;
+  }
+
+  /* Title Styles */
+  h2.scouting-title {
+    font-family: 'Arial Black', Arial, sans-serif;
+    font-size: 2.5rem;
+    color: #18453B; /* Spartan Green */
+    font-weight: 900;
+    margin-bottom: 2rem;
+    letter-spacing: 1.5px;
+  }
+
+  /* Filter Bar Styles */
+  .filter-bar {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+  }
+  .filter-bar label {
+    font-weight: 600;
+    color: #18453B;
+    font-family: 'Arial Black', Arial, sans-serif;
+    font-size: 0.9rem;
+    margin-bottom: 0.25rem;
+    display: block;
+  }
+  .filter-bar select,
+  .filter-bar input[type="search"] {
+    border: 2px solid #18453B;
+    border-radius: 4px;
+    padding: 0.3rem 0.5rem;
+    font-size: 1rem;
+    color: #18453B;
+    background-color: #FFFFFF;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    transition: border-color 0.3s ease;
+    min-width: 150px;
+  }
+  .filter-bar select:hover,
+  .filter-bar input[type="search"]:hover,
+  .filter-bar select:focus,
+  .filter-bar input[type="search"]:focus {
+    border-color: #2A6D5A;
+    outline: none;
+    cursor: pointer;
+  }
+
+  /* Table Styles */
+  table#playersTable {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    box-shadow: 0 4px 8px rgba(24, 69, 59, 0.1);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 1rem;
+  }
+  table#playersTable thead {
+    background-color: #18453B; /* Spartan Green */
+    color: white;
+  }
+  table#playersTable thead th {
+    padding: 0.75rem 1rem;
+    border-bottom: 2px solid #1E5C4A;
+    text-align: left;
+  }
+  table#playersTable tbody tr {
+    background-color: #FFFFFF;
+    transition: background-color 0.3s ease;
+  }
+  table#playersTable tbody tr:nth-child(even) {
+    background-color: #F9F9F9; /* Light gray zebra striping */
+  }
+  table#playersTable tbody tr:hover {
+    background-color: #D6E7E1; /* subtle highlight on hover */
+    cursor: pointer;
+  }
+  table#playersTable tbody td {
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid #C9D9D3;
+    color: #18453B;
+  }
+
+  /* DataTables overrides */
+  div.dataTables_wrapper div.dataTables_filter input {
+    border: 1px solid #18453B;
+    border-radius: 4px;
+    padding: 0.3rem 0.5rem;
+    font-size: 1rem;
+    color: #18453B;
+    background-color: #FFFFFF;
+  }
+  div.dataTables_wrapper div.dataTables_paginate a {
+    color: #18453B !important;
+    font-weight: 700;
+  }
+  div.dataTables_wrapper div.dataTables_paginate a.current {
+    background-color: #18453B !important;
+    color: white !important;
+    border-radius: 3px;
+  }
+
+  /* Advanced Filters Styles */
+  .advanced-filters-container {
+    border: 2px solid #18453B;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 2rem;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+    background-color: #F9F9F9;
+  }
+  .advanced-filters-toggle {
+    background-color: #18453B;
+    color: white;
+    font-weight: 700;
+    padding: 0.6rem 1rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Arial Black', Arial, sans-serif;
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    user-select: none;
+  }
+  .advanced-filters-toggle:focus {
+    outline: 2px solid #2A6D5A;
+  }
+  .advanced-filters-content {
+    display: none;
+    border-top: 2px solid #1E5C4A;
+    padding-top: 1rem;
+  }
+
+  /* Accordion styles */
+  .accordion {
+    border: 1px solid #18453B;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+    background-color: white;
+  }
+  .accordion-header {
+    background-color: #1E5C4A;
+    color: white;
+    padding: 0.75rem 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    user-select: none;
+    font-family: 'Arial Black', Arial, sans-serif;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .accordion-header:hover,
+  .accordion-header:focus {
+    background-color: #2A6D5A;
+    outline: none;
+  }
+  .accordion-content {
+    padding: 1rem 1rem 0.5rem 1rem;
+    display: none;
+    border-top: 1px solid #18453B;
+  }
+
+  /* Numeric input pair container */
+  .numeric-pair {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+  .numeric-pair label {
+    width: 160px;
+    font-weight: 600;
+    color: #18453B;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 0.9rem;
+  }
+  .numeric-pair input[type="number"] {
+    width: 80px;
+    padding: 0.3rem 0.5rem;
+    font-size: 1rem;
+    border: 2px solid #18453B;
+    border-radius: 4px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #18453B;
+    background-color: #FFFFFF;
+    transition: border-color 0.3s ease;
+  }
+  .numeric-pair input[type="number"]:hover,
+  .numeric-pair input[type="number"]:focus {
+    border-color: #2A6D5A;
+    outline: none;
+    cursor: pointer;
+  }
+  .numeric-pair .min-label,
+  .numeric-pair .max-label {
+    font-weight: 600;
+    color: #18453B;
+    font-size: 0.85rem;
+    margin-right: 0.25rem;
+    min-width: 25px;
+  }
+
+  /* Buttons container */
+  .advanced-filters-buttons {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1rem;
+    justify-content: flex-end;
+  }
+  .advanced-filters-buttons button {
+    background-color: #18453B;
+    color: white;
+    font-weight: 700;
+    padding: 0.6rem 1.2rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-family: 'Arial Black', Arial, sans-serif;
+    font-size: 1rem;
+    transition: background-color 0.3s ease;
+  }
+  .advanced-filters-buttons button:hover,
+  .advanced-filters-buttons button:focus {
+    background-color: #2A6D5A;
+    outline: none;
+  }
+</style>
+
+<section style="max-width:900px; margin:4rem auto; padding:0 1rem;">
+  <!-- Navigation Tabs -->
+  <nav class="nav-tabs" role="navigation" aria-label="League Navigation Tabs">
+    <a href="/scouting?league=mcla" class="{% if league == 'mcla' %}active{% endif %}" aria-current="{% if league == 'mcla' %}page{% endif %}">MCLA</a>
+    <a href="/scouting?league=d2" class="{% if league == 'd2' %}active{% endif %}" aria-current="{% if league == 'd2' %}page{% endif %}">NCAA D2</a>
+    <a href="/scouting?league=d3" class="{% if league == 'd3' %}active{% endif %}" aria-current="{% if league == 'd3' %}page{% endif %}">NCAA D3</a>
+  </nav>
+
+  <!-- Title -->
+  <h2 class="scouting-title">Scouting Dashboard</h2>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar" aria-label="Player Filters">
+    <div>
+      <label for="filter-position">Position</label>
+      <select id="filter-position" aria-controls="playersTable">
+        <option value="">All Positions</option>
+      </select>
+    </div>
+    <div>
+      <label for="filter-team">Team</label>
+      <select id="filter-team" aria-controls="playersTable">
+        <option value="">All Teams</option>
+      </select>
+    </div>
+    <div>
+      <label for="filter-classyear">Class Year</label>
+      <select id="filter-classyear" aria-controls="playersTable">
+        <option value="">All Class Years</option>
+      </select>
+    </div>
+    <div style="flex-grow:1; min-width:200px;">
+      <label for="filter-name">Player Name</label>
+      <input type="search" id="filter-name" placeholder="Search Player Name" aria-controls="playersTable" />
+    </div>
+  </div>
+
+  <!-- Advanced Filters Toggle Button -->
+  <div class="advanced-filters-container" aria-label="Advanced Filters Section">
+    <button type="button" class="advanced-filters-toggle" aria-expanded="false" aria-controls="advancedFiltersContent" id="advancedFiltersToggle">
+      Advanced Filters
+    </button>
+    <div class="advanced-filters-content" id="advancedFiltersContent" aria-hidden="true">
+
+      <!-- Accordion Panels -->
+      <div class="accordion" id="accordionOffense">
+        <button type="button" class="accordion-header" aria-expanded="false" aria-controls="offensePanel" id="offenseHeader">
+          Offense
+          <span aria-hidden="true">+</span>
+        </button>
+        <div class="accordion-content" id="offensePanel" role="region" aria-labelledby="offenseHeader">
+          <div class="numeric-pair">
+            <label for="adv-g-min">Goals (G)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-g-min" name="adv-g-min" step="any" min="0" aria-label="Minimum Goals" />
+            <span class="max-label">Max</span><input type="number" id="adv-g-max" name="adv-g-max" step="any" min="0" aria-label="Maximum Goals" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-a-min">Assists (A)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-a-min" name="adv-a-min" step="any" min="0" aria-label="Minimum Assists" />
+            <span class="max-label">Max</span><input type="number" id="adv-a-max" name="adv-a-max" step="any" min="0" aria-label="Maximum Assists" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-p-min">Points (P)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-p-min" name="adv-p-min" step="any" min="0" aria-label="Minimum Points" />
+            <span class="max-label">Max</span><input type="number" id="adv-p-max" name="adv-p-max" step="any" min="0" aria-label="Maximum Points" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-sh-min">Shots (SH)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-sh-min" name="adv-sh-min" step="any" min="0" aria-label="Minimum Shots" />
+            <span class="max-label">Max</span><input type="number" id="adv-sh-max" name="adv-sh-max" step="any" min="0" aria-label="Maximum Shots" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-sog-min">Shots on Goal (SOG)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-sog-min" name="adv-sog-min" step="any" min="0" aria-label="Minimum Shots on Goal" />
+            <span class="max-label">Max</span><input type="number" id="adv-sog-max" name="adv-sog-max" step="any" min="0" aria-label="Maximum Shots on Goal" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-shpct-min">Shooting % (SH%)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-shpct-min" name="adv-shpct-min" step="any" min="0" max="100" aria-label="Minimum Shooting Percentage" />
+            <span class="max-label">Max</span><input type="number" id="adv-shpct-max" name="adv-shpct-max" step="any" min="0" max="100" aria-label="Maximum Shooting Percentage" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-gpg-min">Goals per Game (GPG)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-gpg-min" name="adv-gpg-min" step="any" min="0" aria-label="Minimum Goals per Game" />
+            <span class="max-label">Max</span><input type="number" id="adv-gpg-max" name="adv-gpg-max" step="any" min="0" aria-label="Maximum Goals per Game" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-apg-min">Assists per Game (APG)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-apg-min" name="adv-apg-min" step="any" min="0" aria-label="Minimum Assists per Game" />
+            <span class="max-label">Max</span><input type="number" id="adv-apg-max" name="adv-apg-max" step="any" min="0" aria-label="Maximum Assists per Game" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-ppg-min">Points per Game (PPG)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-ppg-min" name="adv-ppg-min" step="any" min="0" aria-label="Minimum Points per Game" />
+            <span class="max-label">Max</span><input type="number" id="adv-ppg-max" name="adv-ppg-max" step="any" min="0" aria-label="Maximum Points per Game" />
+          </div>
+        </div>
+      </div>
+
+      <div class="accordion" id="accordionDefense">
+        <button type="button" class="accordion-header" aria-expanded="false" aria-controls="defensePanel" id="defenseHeader">
+          Defense
+          <span aria-hidden="true">+</span>
+        </button>
+        <div class="accordion-content" id="defensePanel" role="region" aria-labelledby="defenseHeader">
+          <div class="numeric-pair">
+            <label for="adv-gb-min">Ground Balls (GB)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-gb-min" name="adv-gb-min" step="any" min="0" aria-label="Minimum Ground Balls" />
+            <span class="max-label">Max</span><input type="number" id="adv-gb-max" name="adv-gb-max" step="any" min="0" aria-label="Maximum Ground Balls" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-ct-min">Caused Turnovers (CT)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-ct-min" name="adv-ct-min" step="any" min="0" aria-label="Minimum Caused Turnovers" />
+            <span class="max-label">Max</span><input type="number" id="adv-ct-max" name="adv-ct-max" step="any" min="0" aria-label="Maximum Caused Turnovers" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-to-min">Turnovers (TO)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-to-min" name="adv-to-min" step="any" min="0" aria-label="Minimum Turnovers" />
+            <span class="max-label">Max</span><input type="number" id="adv-to-max" name="adv-to-max" step="any" min="0" aria-label="Maximum Turnovers" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-ga-min">Goals Allowed (GA)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-ga-min" name="adv-ga-min" step="any" min="0" aria-label="Minimum Goals Allowed" />
+            <span class="max-label">Max</span><input type="number" id="adv-ga-max" name="adv-ga-max" step="any" min="0" aria-label="Maximum Goals Allowed" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-sv-min">Saves (SV)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-sv-min" name="adv-sv-min" step="any" min="0" aria-label="Minimum Saves" />
+            <span class="max-label">Max</span><input type="number" id="adv-sv-max" name="adv-sv-max" step="any" min="0" aria-label="Maximum Saves" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-svpct-min">Save % (SV%)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-svpct-min" name="adv-svpct-min" step="any" min="0" max="100" aria-label="Minimum Save Percentage" />
+            <span class="max-label">Max</span><input type="number" id="adv-svpct-max" name="adv-svpct-max" step="any" min="0" max="100" aria-label="Maximum Save Percentage" />
+          </div>
+        </div>
+      </div>
+
+      <div class="accordion" id="accordionFaceoff">
+        <button type="button" class="accordion-header" aria-expanded="false" aria-controls="faceoffPanel" id="faceoffHeader">
+          Faceoff
+          <span aria-hidden="true">+</span>
+        </button>
+        <div class="accordion-content" id="faceoffPanel" role="region" aria-labelledby="faceoffHeader">
+          <div class="numeric-pair">
+            <label for="adv-fw-min">Faceoffs Won (FW)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-fw-min" name="adv-fw-min" step="any" min="0" aria-label="Minimum Faceoffs Won" />
+            <span class="max-label">Max</span><input type="number" id="adv-fw-max" name="adv-fw-max" step="any" min="0" aria-label="Maximum Faceoffs Won" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-ft-min">Faceoffs Taken (FT)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-ft-min" name="adv-ft-min" step="any" min="0" aria-label="Minimum Faceoffs Taken" />
+            <span class="max-label">Max</span><input type="number" id="adv-ft-max" name="adv-ft-max" step="any" min="0" aria-label="Maximum Faceoffs Taken" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-fo-min">Faceoff % (FO%)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-fo-min" name="adv-fo-min" step="any" min="0" max="100" aria-label="Minimum Faceoff Percentage" />
+            <span class="max-label">Max</span><input type="number" id="adv-fo-max" name="adv-fo-max" step="any" min="0" max="100" aria-label="Maximum Faceoff Percentage" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-gbfo-min">Ground Balls from FO</label>
+            <span class="min-label">Min</span><input type="number" id="adv-gbfo-min" name="adv-gbfo-min" step="any" min="0" aria-label="Minimum Ground Balls from Faceoff" />
+            <span class="max-label">Max</span><input type="number" id="adv-gbfo-max" name="adv-gbfo-max" step="any" min="0" aria-label="Maximum Ground Balls from Faceoff" />
+          </div>
+        </div>
+      </div>
+
+      <div class="accordion" id="accordionEfficiency">
+        <button type="button" class="accordion-header" aria-expanded="false" aria-controls="efficiencyPanel" id="efficiencyHeader">
+          Efficiency / Derived
+          <span aria-hidden="true">+</span>
+        </button>
+        <div class="accordion-content" id="efficiencyPanel" role="region" aria-labelledby="efficiencyHeader">
+          <div class="numeric-pair">
+            <label for="adv-ato-min">Assist-to-Turnover Ratio (A/TO)</label>
+            <span class="min-label">Min</span><input type="number" id="adv-ato-min" name="adv-ato-min" step="any" min="0" aria-label="Minimum Assist-to-Turnover Ratio" />
+            <span class="max-label">Max</span><input type="number" id="adv-ato-max" name="adv-ato-max" step="any" min="0" aria-label="Maximum Assist-to-Turnover Ratio" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-offeff-min">Offensive Efficiency</label>
+            <span class="min-label">Min</span><input type="number" id="adv-offeff-min" name="adv-offeff-min" step="any" min="0" aria-label="Minimum Offensive Efficiency" />
+            <span class="max-label">Max</span><input type="number" id="adv-offeff-max" name="adv-offeff-max" step="any" min="0" aria-label="Maximum Offensive Efficiency" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-pp100p-min">Points per 100 Possessions</label>
+            <span class="min-label">Min</span><input type="number" id="adv-pp100p-min" name="adv-pp100p-min" step="any" min="0" aria-label="Minimum Points per 100 Possessions" />
+            <span class="max-label">Max</span><input type="number" id="adv-pp100p-max" name="adv-pp100p-max" step="any" min="0" aria-label="Maximum Points per 100 Possessions" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-gcpercent-min">Goal Contribution %</label>
+            <span class="min-label">Min</span><input type="number" id="adv-gcpercent-min" name="adv-gcpercent-min" step="any" min="0" max="100" aria-label="Minimum Goal Contribution Percentage" />
+            <span class="max-label">Max</span><input type="number" id="adv-gcpercent-max" name="adv-gcpercent-max" step="any" min="0" max="100" aria-label="Maximum Goal Contribution Percentage" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-usagepercent-min">Usage %</label>
+            <span class="min-label">Min</span><input type="number" id="adv-usagepercent-min" name="adv-usagepercent-min" step="any" min="0" max="100" aria-label="Minimum Usage Percentage" />
+            <span class="max-label">Max</span><input type="number" id="adv-usagepercent-max" name="adv-usagepercent-max" step="any" min="0" max="100" aria-label="Maximum Usage Percentage" />
+          </div>
+          <div class="numeric-pair">
+            <label for="adv-plusminus-min">Plus-Minus</label>
+            <span class="min-label">Min</span><input type="number" id="adv-plusminus-min" name="adv-plusminus-min" step="any" aria-label="Minimum Plus-Minus" />
+            <span class="max-label">Max</span><input type="number" id="adv-plusminus-max" name="adv-plusminus-max" step="any" aria-label="Maximum Plus-Minus" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="advanced-filters-buttons">
+        <!-- <button type="button" id="applyAdvancedFilters" style="display:none;" disabled>Apply Advanced Filters</button> -->
+        <button type="button" id="clearAdvancedFilters">Clear Advanced Filters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Table -->
+  <div>
+    {% if players %}
+      <table id="playersTable" class="display" cellspacing="0" role="grid" aria-describedby="playersTable_info">
+        <thead>
+          <tr>
+            {% for key in players[0].keys() %}
+              <th scope="col">{{ key|capitalize }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for player in players %}
+            <tr>
+              {% for value in player.values() %}
+                <td>{{ value }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p style="color:#18453B; font-weight:600;">No player data available</p>
+    {% endif %}
+  </div>
 </section>
+
+<!-- jQuery and DataTables JS and CSS -->
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+<script>
+  $(document).ready(function() {
+    var table = $('#playersTable').DataTable({
+      "pagingType": "simple",
+      "language": {
+        "emptyTable": "No player data available"
+      },
+      responsive: true
+    });
+
+    // Column indexes for filters - find them dynamically
+    var columns = {};
+    $('#playersTable thead th').each(function(index) {
+      var colName = $(this).text().toLowerCase();
+      columns[colName] = index;
+    });
+
+    // Populate filter dropdowns with unique values from the table column data
+    function populateFilter(id, colName) {
+      var select = $(id);
+      var colIndex = columns[colName];
+      if (colIndex === undefined) return;
+      var uniqueVals = [];
+      table.column(colIndex).data().each(function(d) {
+        if (d && uniqueVals.indexOf(d) === -1) {
+          uniqueVals.push(d);
+        }
+      });
+      uniqueVals.sort();
+      uniqueVals.forEach(function(val) {
+        select.append($('<option>').val(val).text(val));
+      });
+    }
+
+    populateFilter('#filter-position', 'position');
+    populateFilter('#filter-team', 'team');
+    populateFilter('#filter-classyear', 'class year');
+
+    // Filter event handlers
+    $('#filter-position').on('change', function() {
+      var val = $.fn.dataTable.util.escapeRegex($(this).val());
+      var colIndex = columns['position'];
+      table.column(colIndex).search(val ? '^' + val + '$' : '', true, false).draw();
+    });
+
+    $('#filter-team').on('change', function() {
+      var val = $.fn.dataTable.util.escapeRegex($(this).val());
+      var colIndex = columns['team'];
+      table.column(colIndex).search(val ? '^' + val + '$' : '', true, false).draw();
+    });
+
+    $('#filter-classyear').on('change', function() {
+      var val = $.fn.dataTable.util.escapeRegex($(this).val());
+      var colIndex = columns['class year'];
+      table.column(colIndex).search(val ? '^' + val + '$' : '', true, false).draw();
+    });
+
+    $('#filter-name').on('keyup change clear', function() {
+      var val = $(this).val();
+      var colIndex = columns['name'] !== undefined ? columns['name'] : 0;
+      table.column(colIndex).search(val).draw();
+    });
+
+    // Advanced Filters Toggle
+    $('#advancedFiltersToggle').on('click', function() {
+      var content = $('#advancedFiltersContent');
+      var expanded = $(this).attr('aria-expanded') === 'true';
+      $(this).attr('aria-expanded', !expanded);
+      content.attr('aria-hidden', expanded);
+      content.slideToggle(200);
+    });
+
+    // Accordion functionality
+    $('.accordion-header').on('click keydown', function(e) {
+      if (e.type === 'click' || (e.type === 'keydown' && (e.key === 'Enter' || e.key === ' '))) {
+        e.preventDefault();
+        var expanded = $(this).attr('aria-expanded') === 'true';
+        // Close all accordions
+        $('.accordion-header').attr('aria-expanded', 'false').find('span').text('+');
+        $('.accordion-content').slideUp(200);
+        if (!expanded) {
+          $(this).attr('aria-expanded', 'true').find('span').text('−');
+          $('#' + $(this).attr('aria-controls')).slideDown(200);
+        }
+      }
+    });
+
+    // Helper: Get column data by name, return string value or empty string
+    function getColumnValue(row, colName) {
+      var idx = columns[colName];
+      if (idx === undefined) return '';
+      var cell = row[idx];
+      return cell ? cell.toString().trim() : '';
+    }
+
+    // Mapping of advanced filter fields to column names in lowercase, and parse functions
+    var advFilters = [
+      // Offense
+      {idMin: 'adv-g-min', idMax: 'adv-g-max', col: 'g', parse: parseFloat},
+      {idMin: 'adv-a-min', idMax: 'adv-a-max', col: 'a', parse: parseFloat},
+      {idMin: 'adv-p-min', idMax: 'adv-p-max', col: 'p', parse: parseFloat},
+      {idMin: 'adv-sh-min', idMax: 'adv-sh-max', col: 'sh', parse: parseFloat},
+      {idMin: 'adv-sog-min', idMax: 'adv-sog-max', col: 'sog', parse: parseFloat},
+      {idMin: 'adv-shpct-min', idMax: 'adv-shpct-max', col: 'sh%', parse: parseFloat},
+      {idMin: 'adv-gpg-min', idMax: 'adv-gpg-max', col: 'gpg', parse: parseFloat},
+      {idMin: 'adv-apg-min', idMax: 'adv-apg-max', col: 'apg', parse: parseFloat},
+      {idMin: 'adv-ppg-min', idMax: 'adv-ppg-max', col: 'ppg', parse: parseFloat},
+
+      // Defense
+      {idMin: 'adv-gb-min', idMax: 'adv-gb-max', col: 'gb', parse: parseFloat},
+      {idMin: 'adv-ct-min', idMax: 'adv-ct-max', col: 'ct', parse: parseFloat},
+      {idMin: 'adv-to-min', idMax: 'adv-to-max', col: 'to', parse: parseFloat},
+      {idMin: 'adv-ga-min', idMax: 'adv-ga-max', col: 'ga', parse: parseFloat},
+      {idMin: 'adv-sv-min', idMax: 'adv-sv-max', col: 'sv', parse: parseFloat},
+      {idMin: 'adv-svpct-min', idMax: 'adv-svpct-max', col: 'sv%', parse: parseFloat},
+
+      // Faceoff
+      {idMin: 'adv-fw-min', idMax: 'adv-fw-max', col: 'fw', parse: parseFloat},
+      {idMin: 'adv-ft-min', idMax: 'adv-ft-max', col: 'ft', parse: parseFloat},
+      {idMin: 'adv-fo-min', idMax: 'adv-fo-max', col: 'fo%', parse: parseFloat},
+      {idMin: 'adv-gbfo-min', idMax: 'adv-gbfo-max', col: 'ground balls from fo', parse: parseFloat},
+
+      // Efficiency / Derived
+      {idMin: 'adv-ato-min', idMax: 'adv-ato-max', col: 'a/to', parse: parseFloat},
+      {idMin: 'adv-offeff-min', idMax: 'adv-offeff-max', col: 'offensive efficiency', parse: parseFloat},
+      {idMin: 'adv-pp100p-min', idMax: 'adv-pp100p-max', col: 'points per 100 possessions', parse: parseFloat},
+      {idMin: 'adv-gcpercent-min', idMax: 'adv-gcpercent-max', col: 'goal contribution %', parse: parseFloat},
+      {idMin: 'adv-usagepercent-min', idMax: 'adv-usagepercent-max', col: 'usage %', parse: parseFloat},
+      {idMin: 'adv-plusminus-min', idMax: 'adv-plusminus-max', col: 'plus-minus', parse: parseFloat}
+    ];
+
+    // Custom filtering function for advanced filters
+    $.fn.dataTable.ext.search.push(
+      function(settings, data, dataIndex) {
+        for (var i = 0; i < advFilters.length; i++) {
+          var f = advFilters[i];
+          var minValRaw = $('#' + f.idMin).val();
+          var maxValRaw = $('#' + f.idMax).val();
+          if (minValRaw === '' && maxValRaw === '') {
+            continue; // no filter for this field
+          }
+          var minVal = minValRaw !== '' ? parseFloat(minValRaw) : null;
+          var maxVal = maxValRaw !== '' ? parseFloat(maxValRaw) : null;
+
+          // Get the cell value for the column; fallback '' if not found
+          var cellValRaw = data[columns[f.col]];
+          if (cellValRaw === undefined) {
+            return false; // column not found, exclude row
+          }
+          var cellVal = f.parse(cellValRaw.replace(/,/g, '')); // remove commas and parse
+
+          // If cellVal is NaN, treat as 0 for filtering
+          if (isNaN(cellVal)) cellVal = 0;
+
+          if (minVal !== null && cellVal < minVal) {
+            return false;
+          }
+          if (maxVal !== null && cellVal > maxVal) {
+            return false;
+          }
+        }
+        return true;
+      }
+    );
+
+    // Advanced Filters: trigger filtering on input/change for all numeric advanced filter fields
+    advFilters.forEach(function(f) {
+      $('#' + f.idMin + ', #' + f.idMax).on('input change', function() {
+        table.draw();
+      });
+    });
+
+    // Clear Advanced Filters button
+    $('#clearAdvancedFilters').on('click', function() {
+      advFilters.forEach(function(f) {
+        $('#' + f.idMin).val('');
+        $('#' + f.idMax).val('');
+      });
+      table.draw();
+    });
+  });
+</script>
 {% endblock %}

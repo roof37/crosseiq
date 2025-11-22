@@ -11,10 +11,7 @@ app = Flask(__name__)
 @app.route('/')
 @app.route('/home')
 def home():
-    try:
-        return render_template('index.html')
-    except Exception as e:
-        return f"Error loading template: {e}"
+    return scouting()
 
 @app.route('/scouting')
 def scouting():

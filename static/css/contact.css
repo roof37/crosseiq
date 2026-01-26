@@ -1,0 +1,72 @@
+/* Contact Page Styles */
+
+.contact-section {
+  max-width: 800px;
+  margin: 4rem auto 2rem auto;
+  padding: 2rem;
+  background: #ffffff;
+  border-radius: 8px;
+}
+
+.contact-section--alt {
+  margin: 2rem auto 4rem auto;
+  background: #f0f5f1;
+}
+
+.contact-section__title {
+  color: #18453B;
+  font-size: 2rem;
+  margin-bottom: 1rem;
+}
+
+.contact-section__text {
+  color: #333;
+  font-size: 1.1rem;
+  line-height: 1.7;
+}
+
+.contact-section__text--intro {
+  margin-bottom: 2rem;
+}
+
+/* Contact Form */
+.contact-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+
+.contact-form__input,
+.contact-form__textarea {
+  padding: 0.8rem;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.contact-form__textarea {
+  resize: none;
+}
+
+.contact-form__input:focus,
+.contact-form__textarea:focus {
+  outline: none;
+  border-color: #18453B;
+}
+
+.contact-form__button {
+  background: #18453B;
+  color: #fff;
+  font-weight: 600;
+  padding: 0.8rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: 0.3s;
+  font-size: 1rem;
+}
+
+.contact-form__button:hover {
+  background: #1c5d4a;
+}

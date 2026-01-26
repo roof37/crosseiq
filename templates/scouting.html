@@ -1,592 +1,14 @@
 {% extends "base.html" %}
 {% block title %}Scouting — CrosseIQ{% endblock %}
+{% set body_class = "page-scouting" %}
 
 {% block content %}
-<style>
-  body {
-    background-color: #f8faf9 !important;
-    font-family: 'Inter', 'Work Sans', system-ui, -apple-system, sans-serif !important;
-    color: #222;
-  }
-  
-  /* Main Container */
-  .scouting-shell {
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 1.5rem;
-  }
-
-  /* Top Bar with League Tabs */
-  .top-bar {
-    background: #ffffff;
-    border-radius: 16px;
-    padding: 1.25rem 1.5rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 1px 3px rgba(24, 69, 59, 0.08);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 1rem;
-  }
-
-  .league-tabs {
-    display: inline-flex;
-    border-radius: 10px;
-    padding: 0.25rem;
-    background-color: #f1f5f3;
-    gap: 0.25rem;
-  }
-  .league-tabs a {
-    padding: 0.5rem 1.1rem;
-    text-decoration: none;
-    font-size: 0.9rem;
-    border-radius: 8px;
-    color: #18453B;
-    font-weight: 600;
-    white-space: nowrap;
-    transition: all 0.2s ease;
-  }
-  .league-tabs a.active {
-    background-color: #18453B;
-    color: #fff;
-    box-shadow: 0 2px 4px rgba(24, 69, 59, 0.2);
-  }
-  .league-tabs a:hover:not(.active) {
-    background-color: #e3efe9;
-  }
-
-  .top-actions {
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-  }
-
-  /* Header Section */
-  .dashboard-header {
-    background: linear-gradient(135deg, #18453B 0%, #2a6656 100%);
-    border-radius: 16px;
-    padding: 2rem 2rem 1.5rem;
-    margin-bottom: 1.5rem;
-    color: white;
-  }
-  
-  .header-content {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-  }
-  
-  .header-title-section h1 {
-    font-size: 2rem;
-    font-weight: 800;
-    margin: 0 0 0.5rem 0;
-    letter-spacing: -0.02em;
-  }
-  
-  .header-title-section p {
-    font-size: 1rem;
-    opacity: 0.9;
-    margin: 0;
-  }
-
-  .header-stats {
-    display: flex;
-    gap: 2rem;
-  }
-  
-  .stat-item {
-    text-align: center;
-  }
-  
-  .stat-value {
-    font-size: 1.75rem;
-    font-weight: 700;
-    display: block;
-  }
-  
-  .stat-label {
-    font-size: 0.85rem;
-    opacity: 0.85;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    margin-top: 0.25rem;
-  }
-
-  /* Filter Panel */
-  .filter-panel {
-    background: #ffffff;
-    border-radius: 16px;
-    padding: 1.5rem;
-    margin-bottom: 1.5rem;
-    box-shadow: 0 1px 3px rgba(24, 69, 59, 0.08);
-  }
-  
-  .filter-section-title {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-  }
-  
-  .filter-section-title h3 {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #18453B;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    margin: 0;
-  }
-
-  .filters-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 1rem;
-  }
-  
-  .filter-control {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
-  
-  .filter-control label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #5f726c;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  
-  .filter-control select,
-  .filter-control input[type="search"] {
-    border-radius: 8px;
-    border: 1.5px solid #d6d3ce;
-    padding: 0.6rem 0.85rem;
-    font-size: 0.95rem;
-    font-family: inherit;
-    color: #18453B;
-    background-color: #fff;
-    transition: all 0.2s ease;
-  }
-  
-  .filter-control select:focus,
-  .filter-control input[type="search"]:focus {
-    outline: none;
-    border-color: #18453B;
-    box-shadow: 0 0 0 3px rgba(24, 69, 59, 0.1);
-  }
-
-  .filter-actions {
-    display: flex;
-    gap: 0.75rem;
-    margin-top: 1rem;
-  }
-
-  /* Buttons */
-  .btn {
-    border-radius: 8px;
-    padding: 0.6rem 1.1rem;
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-    border: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    transition: all 0.2s ease;
-    text-decoration: none;
-  }
-  
-  .btn-primary {
-    background-color: #18453B;
-    color: #fff;
-  }
-  
-  .btn-primary:hover {
-    background-color: #14503f;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(24, 69, 59, 0.2);
-  }
-  
-  .btn-secondary {
-    background-color: #fff;
-    color: #18453B;
-    border: 1.5px solid #d6d3ce;
-  }
-  
-  .btn-secondary:hover {
-    border-color: #18453B;
-    background-color: #f8faf9;
-  }
-  
-  .btn-ghost {
-    background-color: transparent;
-    color: #5f726c;
-    border: 1.5px solid transparent;
-  }
-  
-  .btn-ghost:hover {
-    background-color: #f1f5f3;
-    border-color: #d6d3ce;
-  }
-
-  /* Results Summary Bar */
-  .results-bar {
-    background: #ffffff;
-    border-radius: 12px;
-    padding: 1rem 1.5rem;
-    margin-bottom: 1rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    box-shadow: 0 1px 3px rgba(24, 69, 59, 0.06);
-  }
-  
-  .results-info {
-    font-size: 0.95rem;
-    color: #5f726c;
-  }
-  
-  .results-info strong {
-    color: #18453B;
-    font-weight: 700;
-  }
-  
-  .results-actions {
-    display: flex;
-    gap: 0.75rem;
-  }
-
-  /* Table Container */
-  .table-container {
-    background: #ffffff;
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 2px 8px rgba(24, 69, 59, 0.08);
-  }
-
-  table#playersTable {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-  }
-  
-  table#playersTable thead {
-    background-color: #18453B;
-    color: #fff;
-  }
-  
-  table#playersTable thead th {
-    padding: 0.9rem 1rem;
-    text-align: left;
-    font-weight: 600;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    white-space: nowrap;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  
-  table#playersTable tbody tr {
-    transition: all 0.15s ease;
-    border-bottom: 1px solid #f1f5f3;
-  }
-  
-  table#playersTable tbody tr:hover {
-    background-color: #f8faf9;
-    transform: scale(1.001);
-  }
-  
-  table#playersTable tbody td {
-    padding: 0.85rem 1rem;
-    color: #18453B;
-  }
-  
-  table#playersTable tbody td:first-child {
-    font-weight: 600;
-  }
-
-  /* DataTables Styling */
-  .dataTables_wrapper {
-    padding: 1.5rem;
-  }
-  
-  .dataTables_filter,
-  .dataTables_length {
-    display: none !important;
-  }
-  
-  .dataTables_info {
-    font-size: 0.85rem;
-    color: #5f726c;
-    padding: 1rem 0;
-  }
-  
-  .dataTables_paginate {
-    padding: 1rem 0;
-  }
-  
-  .dataTables_paginate a {
-    color: #18453B !important;
-    font-weight: 600;
-    padding: 0.4rem 0.7rem;
-    margin: 0 0.2rem;
-    border-radius: 6px;
-    border: 1px solid transparent;
-  }
-  
-  .dataTables_paginate a.current {
-    background-color: #18453B !important;
-    color: #fff !important;
-    border-color: #18453B;
-  }
-  
-  .dataTables_paginate a:hover:not(.current) {
-    background-color: #f1f5f3;
-    border-color: #d6d3ce;
-  }
-
-  /* Advanced Filters Modal */
-  .modal-root {
-    position: fixed;
-    inset: 0;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-  }
-  
-  .modal-root.open {
-    display: flex;
-  }
-  
-  .modal-backdrop {
-    position: absolute;
-    inset: 0;
-    background-color: rgba(15, 23, 20, 0.5);
-    backdrop-filter: blur(2px);
-  }
-  
-  .modal-dialog {
-    position: relative;
-    max-width: 800px;
-    width: 95%;
-    max-height: 90vh;
-    background-color: #ffffff;
-    border-radius: 20px;
-    box-shadow: 0 24px 48px rgba(15, 23, 20, 0.3);
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  
-  .modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 1.5rem 1.75rem;
-    border-bottom: 1px solid #e5e7eb;
-  }
-  
-  .modal-title {
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: #18453B;
-  }
-  
-  .modal-close-btn {
-    border: none;
-    background: #f1f5f3;
-    font-size: 1.5rem;
-    cursor: pointer;
-    padding: 0.3rem 0.6rem;
-    border-radius: 8px;
-    color: #5f726c;
-    line-height: 1;
-    transition: all 0.2s ease;
-  }
-  
-  .modal-close-btn:hover {
-    background-color: #e3efe9;
-    color: #18453B;
-  }
-
-  .modal-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 1.5rem 1.75rem;
-  }
-
-  .filter-section {
-    margin-bottom: 1.75rem;
-  }
-  
-  .filter-section:last-child {
-    margin-bottom: 0;
-  }
-  
-  .filter-section h3 {
-    font-size: 0.9rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #18453B;
-    margin-bottom: 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 2px solid #e3efe9;
-  }
-
-  .filter-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid #f8faf9;
-  }
-  
-  .filter-row:last-child {
-    border-bottom: none;
-  }
-  
-  .filter-row-label {
-    font-size: 0.95rem;
-    color: #18453B;
-    font-weight: 500;
-  }
-  
-  .filter-row-inputs {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: #5f726c;
-    font-weight: 600;
-  }
-  
-  .filter-row-inputs input[type="number"] {
-    width: 85px;
-    border-radius: 6px;
-    border: 1.5px solid #d6d3ce;
-    padding: 0.4rem 0.6rem;
-    font-size: 0.9rem;
-    text-align: right;
-    font-family: inherit;
-  }
-  
-  .filter-row-inputs input[type="number"]:focus {
-    outline: none;
-    border-color: #18453B;
-    box-shadow: 0 0 0 3px rgba(24, 69, 59, 0.1);
-  }
-
-  .modal-footer {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 1.25rem 1.75rem;
-    border-top: 1px solid #e5e7eb;
-  }
-
-  /* Badge for active filters */
-  .filter-badge {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #18453B;
-    color: white;
-    border-radius: 999px;
-    padding: 0.15rem 0.5rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    margin-left: 0.5rem;
-  }
-
-  /* Responsive */
-  @media (max-width: 1024px) {
-    .filters-grid {
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    }
-  }
-
-  @media (max-width: 768px) {
-    .scouting-shell {
-      padding: 1rem;
-    }
-    
-    .top-bar {
-      flex-direction: column;
-      align-items: stretch;
-    }
-    
-    .league-tabs {
-      width: 100%;
-      justify-content: space-around;
-    }
-    
-    .dashboard-header {
-      padding: 1.5rem;
-    }
-    
-    .header-content {
-      flex-direction: column;
-    }
-    
-    .header-stats {
-      gap: 1.5rem;
-      width: 100%;
-      justify-content: space-around;
-    }
-    
-    .filters-grid {
-      grid-template-columns: 1fr;
-    }
-    
-    .results-bar {
-      flex-direction: column;
-      gap: 1rem;
-      align-items: stretch;
-    }
-    
-    .results-actions {
-      width: 100%;
-      justify-content: stretch;
-    }
-    
-    .results-actions .btn {
-      flex: 1;
-    }
-    
-    .modal-dialog {
-      width: 98%;
-      margin: 1rem;
-    }
-    
-    .filter-row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.5rem;
-    }
-    
-    .filter-row-inputs {
-      width: 100%;
-      justify-content: flex-end;
-    }
-  }
-</style>
 
 <section class="scouting-shell">
   <!-- Top Bar with League Selection -->
   <div class="top-bar">
     <nav class="league-tabs" role="navigation" aria-label="League Navigation">
-      <a href="/scouting?league=mcla" class="{% if league == 'mcla' %}active{% endif %}">MCLA</a>
-      <a href="/scouting?league=d2" class="{% if league == 'd2' %}active{% endif %}">NCAA D2</a>
-      <a href="/scouting?league=d3" class="{% if league == 'd3' %}active{% endif %}">NCAA D3</a>
+      <a href="/scouting?league=mcla" class="active">MCLA</a>
     </nav>
     <div class="top-actions">
       <button type="button" class="btn btn-secondary" id="exportBtn">
@@ -599,21 +21,101 @@
   <div class="dashboard-header">
     <div class="header-content">
       <div class="header-title-section">
-        <h1>Scouting Dashboard</h1>
-        <p>Advanced player analytics and recruitment intelligence for club lacrosse</p>
+        <h1>D1 Prospect Finder</h1>
+        <p>Discover hidden gems across all {{ summary.total_teams|default(0) }} MCLA teams</p>
       </div>
       <div class="header-stats">
         <div class="stat-item">
-          <span class="stat-value" id="totalPlayers">-</span>
+          <span class="stat-value" id="totalPlayers">{{ summary.total_players|default('-') }}</span>
           <span class="stat-label">Total Players</span>
         </div>
         <div class="stat-item">
-          <span class="stat-value" id="totalTeams">-</span>
+          <span class="stat-value" id="totalTeams">{{ summary.total_teams|default('-') }}</span>
           <span class="stat-label">Teams</span>
         </div>
+        <div class="stat-item highlight">
+          <span class="stat-value" id="eliteCount">{{ summary.elite_count|default('-') }}</span>
+          <span class="stat-label">Elite Prospects</span>
+        </div>
         <div class="stat-item">
-          <span class="stat-value" id="filteredResults">-</span>
-          <span class="stat-label">Shown</span>
+          <span class="stat-value" id="filteredResults">{{ summary.qualified_players|default('-') }}</span>
+          <span class="stat-label">Qualified</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Talent Discovery Leaderboards -->
+  <div class="leaderboards-section">
+    <div class="leaderboards-header">
+      <h2>Talent Discovery</h2>
+      <p>Top prospects across all MCLA teams — click any player to see full profile</p>
+    </div>
+
+    <div class="leaderboards-container">
+      <!-- Top D1 Prospects -->
+      <div class="leaderboard-card" id="topProspectsCard">
+        <div class="card-header">
+          <h3 class="card-title">Top D1 Prospects</h3>
+          <span class="card-subtitle">Overall Score</span>
+        </div>
+        <div class="leaderboard-list" id="topProspectsList">
+          <div class="leaderboard-loading">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Top Scorers -->
+      <div class="leaderboard-card" id="topScorersCard">
+        <div class="card-header">
+          <h3 class="card-title">Top Scorers</h3>
+          <span class="card-subtitle">Points Per Game</span>
+        </div>
+        <div class="leaderboard-list" id="topScorersList">
+          <div class="leaderboard-loading">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Top Playmakers -->
+      <div class="leaderboard-card" id="topPlaymakersCard">
+        <div class="card-header">
+          <h3 class="card-title">Top Playmakers</h3>
+          <span class="card-subtitle">Assists Per Game</span>
+        </div>
+        <div class="leaderboard-list" id="topPlaymakersList">
+          <div class="leaderboard-loading">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Two-Way Threats -->
+      <div class="leaderboard-card" id="twoWayCard">
+        <div class="card-header">
+          <h3 class="card-title">Two-Way Threats</h3>
+          <span class="card-subtitle">Midfielders</span>
+        </div>
+        <div class="leaderboard-list" id="twoWayList">
+          <div class="leaderboard-loading">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Faceoff Dominators -->
+      <div class="leaderboard-card" id="faceoffCard">
+        <div class="card-header">
+          <h3 class="card-title">Faceoff Dominators</h3>
+          <span class="card-subtitle">FO% Leaders</span>
+        </div>
+        <div class="leaderboard-list" id="faceoffList">
+          <div class="leaderboard-loading">Loading...</div>
+        </div>
+      </div>
+
+      <!-- Ground Ball Leaders -->
+      <div class="leaderboard-card" id="gbLeadersCard">
+        <div class="card-header">
+          <h3 class="card-title">Hustle Leaders</h3>
+          <span class="card-subtitle">Ground Balls/Game</span>
+        </div>
+        <div class="leaderboard-list" id="gbLeadersList">
+          <div class="leaderboard-loading">Loading...</div>
         </div>
       </div>
     </div>
@@ -622,88 +124,180 @@
   <!-- Filter Panel -->
   <div class="filter-panel">
     <div class="filter-section-title">
-      <h3>Basic Filters</h3>
+      <h3>Find Players</h3>
       <button type="button" class="btn btn-ghost" id="clearFiltersBtn">
         Clear All
       </button>
     </div>
-    
+
     <div class="filters-grid">
       <div class="filter-control">
         <label for="filter-name">Player Name</label>
         <input type="search" id="filter-name" placeholder="Search by name..." />
       </div>
-      
+
       <div class="filter-control">
         <label for="filter-position">Position</label>
         <select id="filter-position">
           <option value="">All Positions</option>
         </select>
       </div>
-      
+
       <div class="filter-control">
         <label for="filter-team">Team</label>
         <select id="filter-team">
           <option value="">All Teams</option>
         </select>
       </div>
-      
+
       <div class="filter-control">
-        <label for="filter-classyear">Class Year</label>
-        <select id="filter-classyear">
-          <option value="">All Years</option>
+        <label for="filter-tier">Prospect Tier</label>
+        <select id="filter-tier">
+          <option value="">All Tiers</option>
+          <option value="Elite">Elite</option>
+          <option value="High Prospect">High Prospect</option>
+          <option value="Prospect">Prospect</option>
+          <option value="Developmental">Developmental</option>
+        </select>
+      </div>
+
+      <div class="filter-control">
+        <label for="view-preset">View</label>
+        <select id="view-preset">
+          <option value="talent" selected>Talent Discovery</option>
+          <option value="core">Core Stats</option>
+          <option value="offense">Offense</option>
+          <option value="defense">Defense</option>
+          <option value="faceoff">Faceoff</option>
+          <option value="all">All Columns</option>
         </select>
       </div>
     </div>
-    
+
     <div class="filter-actions">
       <button type="button" class="btn btn-primary" id="openAdvancedFilters">
         Advanced Stats Filter
-        <span class="filter-badge" id="activeFiltersBadge" style="display:none;">0</span>
+        <span class="filter-badge d-none" id="activeFiltersBadge">0</span>
       </button>
+    </div>
+
+    <!-- Presets: 1-click scouting questions -->
+    <div class="presets-bar" id="presetsBar" aria-label="Scouting presets">
+      <button type="button" class="preset-btn" data-preset="elite_prospects">Elite Prospects</button>
+      <button type="button" class="preset-btn" data-preset="high_prospects">High Prospects</button>
+      <button type="button" class="preset-btn" data-preset="primary_scorers">Primary Scorers</button>
+      <button type="button" class="preset-btn" data-preset="playmakers">Playmakers</button>
+      <button type="button" class="preset-btn" data-preset="two_way_mids">Two-Way Mids</button>
+      <button type="button" class="preset-btn" data-preset="fo_specialists">FO Specialists</button>
+      <button type="button" class="preset-btn" data-preset="hidden_gems">Hidden Gems</button>
     </div>
   </div>
 
   <!-- Results Summary -->
   <div class="results-bar">
-    <div class="results-info">
-      Showing <strong id="shownCount">0</strong> of <strong id="totalCount">0</strong> players
+    <div class="results-info d-flex flex-column gap-sm">
+      <div>
+        Showing <strong id="shownCount">0</strong> of <strong id="totalCount">0</strong> players
+      </div>
+      <div class="active-filters" id="activeFilterChips" aria-label="Active filters"></div>
     </div>
     <div class="results-actions">
       <button type="button" class="btn btn-secondary" id="sortBtn">
         Custom Sort
+      </button>
+      <button type="button" class="btn btn-secondary" id="columnsBtn">
+        Columns
       </button>
     </div>
   </div>
 
   <!-- Table -->
   <div class="table-container">
+    <div class="table-hint" id="tableHint">Sorted by D1 Prospect Score. Click any row to see player details.</div>
     {% if players %}
       <table id="playersTable" class="display" cellspacing="0">
         <thead>
           <tr>
             {% for key in players[0].keys() %}
-              <th scope="col">{{ key|capitalize }}</th>
+              <th scope="col" data-column="{{ key }}">{{ key }}</th>
             {% endfor %}
           </tr>
         </thead>
         <tbody>
           {% for player in players %}
-            <tr>
-              {% for value in player.values() %}
-                <td>{{ value }}</td>
+            <tr data-tier="{{ player.D1_Tier|default('') }}">
+              {% for key, value in player.items() %}
+                <td data-column="{{ key }}"
+                    {% if key == 'D1_Score' %}class="d1-score-cell"{% endif %}
+                    {% if key == 'D1_Tier' %}class="tier-cell"{% endif %}
+                    {% if key in ['PPG_Pctl', 'GPG_Pctl', 'APG_Pctl', 'GBPG_Pctl'] %}class="pctl-cell"{% endif %}>
+                  {% if key == 'D1_Tier' and value %}
+                    <span class="tier-badge tier-{{ value|lower|replace(' ', '-') }}">{{ value }}</span>
+                  {% elif value is none %}
+                    -
+                  {% else %}
+                    {{ value }}
+                  {% endif %}
+                </td>
               {% endfor %}
             </tr>
           {% endfor %}
         </tbody>
       </table>
     {% else %}
-      <div style="padding: 3rem; text-align: center;">
-        <p style="color:#5f726c; font-size: 1.1rem;">No player data available for this league</p>
+      <div class="empty-state">
+        <p class="empty-state__text">No player data available for this league</p>
       </div>
     {% endif %}
   </div>
 </section>
+
+<!-- Player Detail Drawer -->
+<div class="drawer-root" id="playerDrawer" aria-hidden="true">
+  <div class="drawer-backdrop" id="playerDrawerBackdrop"></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="Player details">
+    <div class="drawer-header">
+      <div>
+        <h3 class="drawer-title" id="drawerPlayerName">Player</h3>
+        <p class="drawer-subtitle" id="drawerPlayerMeta">—</p>
+      </div>
+      <button type="button" class="drawer-close" id="closePlayerDrawer">×</button>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <h4>D1 Prospect Rating</h4>
+        <div class="kpi-grid" id="drawerProspectRating">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h4>Production Stats</h4>
+        <div class="kpi-grid" id="drawerProductionStats">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h4>Per-Game Averages</h4>
+        <div class="kpi-grid" id="drawerPerGameStats">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <h4>Scouting Notes</h4>
+        <textarea id="drawerNotes" rows="5" class="drawer-notes" placeholder="Add scouting notes..."></textarea>
+      </div>
+    </div>
+
+    <div class="drawer-footer">
+      <button type="button" class="btn btn-secondary" id="compareBtn">Compare</button>
+      <button type="button" class="btn btn-primary" id="shortlistBtn">Add to Watchlist</button>
+    </div>
+  </aside>
+</div>
 
 <!-- Advanced Filters Modal -->
 <div class="modal-root" id="advancedFiltersModal" aria-hidden="true">
@@ -716,7 +310,18 @@
 
     <div class="modal-body">
       <div class="filter-section">
-        <h3>🎯 Offensive Stats</h3>
+        <h3>D1 Prospect Score</h3>
+        <div class="filter-row">
+          <span class="filter-row-label">D1 Score (0-100)</span>
+          <div class="filter-row-inputs">
+            <span>Min</span><input type="number" id="adv-d1score-min" step="any" min="0" max="100">
+            <span>Max</span><input type="number" id="adv-d1score-max" step="any" min="0" max="100">
+          </div>
+        </div>
+      </div>
+
+      <div class="filter-section">
+        <h3>Offensive Stats</h3>
         <div class="filter-row">
           <span class="filter-row-label">Goals (G)</span>
           <div class="filter-row-inputs">
@@ -739,24 +344,10 @@
           </div>
         </div>
         <div class="filter-row">
-          <span class="filter-row-label">Shots (SH)</span>
+          <span class="filter-row-label">Points / Game (PPG)</span>
           <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-sh-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-sh-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Shots on Goal (SOG)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-sog-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-sog-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Shooting % (SH%)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-shpct-min" step="any" min="0" max="100">
-            <span>Max</span><input type="number" id="adv-shpct-max" step="any" min="0" max="100">
+            <span>Min</span><input type="number" id="adv-ppg-min" step="any" min="0">
+            <span>Max</span><input type="number" id="adv-ppg-max" step="any" min="0">
           </div>
         </div>
         <div class="filter-row">
@@ -773,17 +364,10 @@
             <span>Max</span><input type="number" id="adv-apg-max" step="any" min="0">
           </div>
         </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Points / Game (PPG)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-ppg-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-ppg-max" step="any" min="0">
-          </div>
-        </div>
       </div>
 
       <div class="filter-section">
-        <h3>🛡️ Defensive Stats</h3>
+        <h3>Hustle Stats</h3>
         <div class="filter-row">
           <span class="filter-row-label">Ground Balls (GB)</span>
           <div class="filter-row-inputs">
@@ -792,60 +376,47 @@
           </div>
         </div>
         <div class="filter-row">
-          <span class="filter-row-label">Caused Turnovers (CT)</span>
+          <span class="filter-row-label">GB / Game (GBPG)</span>
           <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-ct-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-ct-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Turnovers (TO)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-to-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-to-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Goals Allowed (GA)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-ga-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-ga-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Saves (SV)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-sv-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-sv-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Save % (SV%)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-svpct-min" step="any" min="0" max="100">
-            <span>Max</span><input type="number" id="adv-svpct-max" step="any" min="0" max="100">
+            <span>Min</span><input type="number" id="adv-gbpg-min" step="any" min="0">
+            <span>Max</span><input type="number" id="adv-gbpg-max" step="any" min="0">
           </div>
         </div>
       </div>
 
       <div class="filter-section">
-        <h3> Faceoff Stats</h3>
+        <h3>Faceoff Stats</h3>
         <div class="filter-row">
-          <span class="filter-row-label">Faceoffs Won (FW)</span>
+          <span class="filter-row-label">Faceoffs Won (FOW)</span>
           <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-fw-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-fw-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Faceoffs Taken (FT)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-ft-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-ft-max" step="any" min="0">
+            <span>Min</span><input type="number" id="adv-fow-min" step="any" min="0">
+            <span>Max</span><input type="number" id="adv-fow-max" step="any" min="0">
           </div>
         </div>
         <div class="filter-row">
           <span class="filter-row-label">Faceoff % (FO%)</span>
           <div class="filter-row-inputs">
-            <span>Min</span><input
+            <span>Min</span><input type="number" id="adv-fopct-min" step="any" min="0" max="100">
+            <span>Max</span><input type="number" id="adv-fopct-max" step="any" min="0" max="100">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div class="d-flex align-center gap-md">
+        <span class="muted font-sm" id="advancedFiltersStatus">Set ranges then click Apply.</span>
+      </div>
+      <div class="d-flex gap-md">
+        <button type="button" class="btn btn-secondary" id="resetAdvancedFilters">Reset</button>
+        <button type="button" class="btn btn-primary" id="applyAdvancedFilters">Apply</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/scouting.js') }}"></script>
 {% endblock %}

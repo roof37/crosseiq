@@ -3,9 +3,42 @@ import webbrowser
 import sqlite3
 import pandas as pd
 import numpy as np
+import time
 
 # Initialize Flask app
 app = Flask(__name__)
+
+# =============================================================================
+# CACHING
+# =============================================================================
+
+_player_cache = {}
+CACHE_TTL = 300  # 5 minutes
+
+
+def get_cached_player_data(db_file):
+    """
+    Return cached data if fresh, otherwise recalculate.
+    Significantly improves performance by avoiding expensive percentile
+    calculations on every request.
+    """
+    global _player_cache
+    now = time.time()
+
+    cache_key = db_file
+    if (cache_key in _player_cache and
+        now - _player_cache[cache_key]['timestamp'] < CACHE_TTL):
+        return _player_cache[cache_key]['data'], _player_cache[cache_key]['summary']
+
+    # Recalculate
+    df, summary = prepare_player_data(db_file)
+    _player_cache[cache_key] = {
+        'data': df,
+        'summary': summary,
+        'timestamp': now
+    }
+
+    return df, summary
 
 # =============================================================================
 # DATA LOADING
@@ -313,6 +346,8 @@ def prepare_player_data(db_file):
         'GB', 'GBPG',
         'FOW', 'FOL', 'FO_Pct',
         'PPG_Pctl', 'GPG_Pctl', 'APG_Pctl', 'GBPG_Pctl',
+        'PPG_PosPctl', 'GPG_PosPctl', 'APG_PosPctl', 'GBPG_PosPctl',
+        'FO_Pct_Pctl',
         'profile_url'
     ]
 
@@ -344,7 +379,8 @@ def scouting():
         return f"Error: Unsupported league '{league}'. Supported leagues are mcla, d2, d3."
 
     try:
-        df, summary = prepare_player_data(db_file)
+        # Use cached data to avoid expensive recalculation
+        df, summary = get_cached_player_data(db_file)
 
         if df.empty:
             return render_template('scouting.html', players=[], league=league, summary={})
@@ -387,7 +423,8 @@ def get_leaderboard(category):
     db_file = 'data/player_stats.sqlite3'
 
     try:
-        df, _ = prepare_player_data(db_file)
+        # Use cached data to avoid expensive recalculation
+        df, _ = get_cached_player_data(db_file)
 
         if df.empty:
             return jsonify({'leaderboard': []})

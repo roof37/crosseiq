@@ -215,6 +215,12 @@
   <div class="table-container">
     <div class="table-hint" id="tableHint">Sorted by D1 Prospect Score. Click any row to see player details.</div>
     {% if players %}
+      <!-- JSON data for client-side pagination -->
+      <script id="playerDataScript">
+        window.PLAYER_DATA = {{ players | tojson | safe }};
+        window.PLAYER_COLUMNS = {{ players[0].keys() | list | tojson | safe }};
+      </script>
+
       <table id="playersTable" class="display" cellspacing="0">
         <thead>
           <tr>
@@ -223,27 +229,30 @@
             {% endfor %}
           </tr>
         </thead>
-        <tbody>
-          {% for player in players %}
-            <tr data-tier="{{ player.D1_Tier|default('') }}">
-              {% for key, value in player.items() %}
-                <td data-column="{{ key }}"
-                    {% if key == 'D1_Score' %}class="d1-score-cell"{% endif %}
-                    {% if key == 'D1_Tier' %}class="tier-cell"{% endif %}
-                    {% if key in ['PPG_Pctl', 'GPG_Pctl', 'APG_Pctl', 'GBPG_Pctl'] %}class="pctl-cell"{% endif %}>
-                  {% if key == 'D1_Tier' and value %}
-                    <span class="tier-badge tier-{{ value|lower|replace(' ', '-') }}">{{ value }}</span>
-                  {% elif value is none %}
-                    -
-                  {% else %}
-                    {{ value }}
-                  {% endif %}
-                </td>
-              {% endfor %}
-            </tr>
-          {% endfor %}
+        <tbody id="playersTableBody">
+          <!-- Rows rendered by JavaScript for performance -->
         </tbody>
       </table>
+
+      <!-- Pagination Controls -->
+      <div class="pagination-controls" id="paginationControls">
+        <button type="button" class="btn btn-secondary" id="prevPage" disabled>
+          ← Previous
+        </button>
+        <span class="pagination-info">
+          <span id="pageInfo">Page 1 of 1</span>
+          <span class="pagination-total" id="paginationTotal">(0 players)</span>
+        </span>
+        <button type="button" class="btn btn-secondary" id="nextPage" disabled>
+          Next →
+        </button>
+        <select id="pageSizeSelect" class="pagination-size">
+          <option value="50" selected>50 per page</option>
+          <option value="100">100 per page</option>
+          <option value="200">200 per page</option>
+          <option value="500">500 per page</option>
+        </select>
+      </div>
     {% else %}
       <div class="empty-state">
         <p class="empty-state__text">No player data available for this league</p>
@@ -265,30 +274,50 @@
     </div>
 
     <div class="drawer-body">
-      <div class="drawer-section">
-        <h4>D1 Prospect Rating</h4>
-        <div class="kpi-grid" id="drawerProspectRating">
-          <!-- filled by JS -->
+      <!-- Section 1: D1 Score with Explanation -->
+      <div class="drawer-section score-section">
+        <h4>D1 Prospect Score</h4>
+        <div id="drawerScoreBreakdown">
+          <!-- Score + formula breakdown filled by JS -->
         </div>
       </div>
 
+      <!-- Section 2: Percentile Comparison Bars -->
       <div class="drawer-section">
-        <h4>Production Stats</h4>
-        <div class="kpi-grid" id="drawerProductionStats">
-          <!-- filled by JS -->
+        <h4>Performance Percentiles</h4>
+        <div id="drawerPercentileBars">
+          <!-- Horizontal bar charts filled by JS -->
         </div>
       </div>
 
+      <!-- Section 3: Skill Profile Radar Chart -->
       <div class="drawer-section">
-        <h4>Per-Game Averages</h4>
-        <div class="kpi-grid" id="drawerPerGameStats">
-          <!-- filled by JS -->
+        <h4>Skill Profile</h4>
+        <div id="drawerRadarChart">
+          <!-- SVG radar chart filled by JS -->
         </div>
       </div>
 
+      <!-- Section 4: Auto-Generated Scouting Analysis -->
+      <div class="drawer-section">
+        <h4>Scouting Analysis</h4>
+        <div id="drawerAnalysis">
+          <!-- Strengths, concerns, position context filled by JS -->
+        </div>
+      </div>
+
+      <!-- Section 5: Detailed Stats (collapsible) -->
+      <details class="drawer-section stats-details">
+        <summary><h4>Detailed Statistics</h4></summary>
+        <div id="drawerDetailedStats">
+          <!-- All raw stats filled by JS -->
+        </div>
+      </details>
+
+      <!-- Section 6: Scouting Notes -->
       <div class="drawer-section">
         <h4>Scouting Notes</h4>
-        <textarea id="drawerNotes" rows="5" class="drawer-notes" placeholder="Add scouting notes..."></textarea>
+        <textarea id="drawerNotes" rows="4" class="drawer-notes" placeholder="Add scouting notes..."></textarea>
       </div>
     </div>
 

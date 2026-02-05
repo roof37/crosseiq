@@ -5,7 +5,7 @@
  * Performance-optimized with client-side pagination and JSON-based filtering
  */
 
-(function() {
+(function () {
   'use strict';
 
   // ==========================================================================
@@ -65,20 +65,20 @@
     // Presets
     presetsBar: document.getElementById('presetsBar'),
 
-    // Leaderboards
-    topProspectsList: document.getElementById('topProspectsList'),
-    topScorersList: document.getElementById('topScorersList'),
-    topPlaymakersList: document.getElementById('topPlaymakersList'),
-    twoWayList: document.getElementById('twoWayList'),
-    faceoffList: document.getElementById('faceoffList'),
-    gbLeadersList: document.getElementById('gbLeadersList'),
+    // Position Breakdown
+    positionCardsContainer: document.getElementById('positionCardsContainer'),
 
     // Actions
     exportBtn: document.getElementById('exportBtn'),
     sortBtn: document.getElementById('sortBtn'),
     columnsBtn: document.getElementById('columnsBtn'),
     compareBtn: document.getElementById('compareBtn'),
-    shortlistBtn: document.getElementById('shortlistBtn')
+    shortlistBtn: document.getElementById('shortlistBtn'),
+    exportPdfBtn: document.getElementById('exportPdfBtn'),
+
+    // Player Navigation
+    prevPlayer: document.getElementById('prevPlayer'),
+    nextPlayer: document.getElementById('nextPlayer')
   };
 
   // ==========================================================================
@@ -88,6 +88,9 @@
     // Data
     allPlayers: [],        // Full JSON array from server
     filteredPlayers: [],   // After filters applied
+
+    // Precomputed baselines
+    posAverages: {},       // { [Pos]: { PPG, GPG, APG, GBPG, FO_Pct, D1_Score, n } }
 
     // Pagination
     pagination: {
@@ -125,6 +128,135 @@
 
   // Column definitions for rendering
   const columns = window.PLAYER_COLUMNS || [];
+
+  // ==========================================================================
+  // Tier / Ranking System (client-side override)
+  // Elite should be rare: top 1% of D1_Score PER POSITION.
+  // ==========================================================================
+  function recomputeTiersFromScore() {
+    if (!Array.isArray(state.allPlayers) || state.allPlayers.length === 0) return;
+
+    // Percentile bands within position:
+    // Elite: top 1%
+    // High Prospect: next 4% (top 5%)
+    // Prospect: next 15% (top 20%)
+    // Developmental: next 30% (top 50%)
+    // Depth: rest
+    const bands = [
+      { label: 'Elite', p: 0.99 },
+      { label: 'High Prospect', p: 0.95 },
+      { label: 'Prospect', p: 0.80 },
+      { label: 'Developmental', p: 0.50 }
+    ];
+
+    // Collect scores per position
+    const byPos = new Map();
+    state.allPlayers.forEach(p => {
+      const pos = (p.Pos || 'M').trim() || 'M';
+      const raw = p.D1_Score;
+      const score = typeof raw === 'number' ? raw : parseFloat(raw);
+      if (!Number.isFinite(score)) return;
+
+      if (!byPos.has(pos)) byPos.set(pos, []);
+      byPos.get(pos).push(score);
+
+      // Preserve original tier if you ever want to compare/debug
+      if (p._origD1_Tier === undefined) p._origD1_Tier = p.D1_Tier;
+    });
+
+    // Build thresholds per position
+    const thresholds = new Map();
+    byPos.forEach((scores, pos) => {
+      scores.sort((a, b) => a - b); // ascending
+      const n = scores.length;
+
+      const pctValue = (p) => {
+        if (!n) return null;
+        // ceil(p*n)-1 gives you a strict-ish cutoff
+        const idx = Math.min(n - 1, Math.max(0, Math.ceil(p * n) - 1));
+        return scores[idx];
+      };
+
+      thresholds.set(pos, {
+        elite: pctValue(0.99),
+        high: pctValue(0.95),
+        prospect: pctValue(0.80),
+        dev: pctValue(0.50),
+        n
+      });
+    });
+
+    // Assign tiers
+    state.allPlayers.forEach(p => {
+      const pos = (p.Pos || 'M').trim() || 'M';
+      const raw = p.D1_Score;
+      const score = typeof raw === 'number' ? raw : parseFloat(raw);
+      if (!Number.isFinite(score)) {
+        p.D1_Tier = p.D1_Tier || 'Depth';
+        return;
+      }
+
+      const t = thresholds.get(pos);
+      if (!t) {
+        p.D1_Tier = p.D1_Tier || 'Depth';
+        return;
+      }
+
+      // NOTE: ties at the cutoff can still inflate categories slightly.
+      // That’s normal with percentile thresholds unless you rank-break ties.
+      if (score >= t.elite) p.D1_Tier = 'Elite';
+      else if (score >= t.high) p.D1_Tier = 'High Prospect';
+      else if (score >= t.prospect) p.D1_Tier = 'Prospect';
+      else if (score >= t.dev) p.D1_Tier = 'Developmental';
+      else p.D1_Tier = 'Depth';
+    });
+  }
+
+  // ==========================================================================
+  // Position Baselines (averages) for "vs position" comparisons
+  // ==========================================================================
+  function computePositionAverages() {
+    if (!Array.isArray(state.allPlayers) || state.allPlayers.length === 0) {
+      state.posAverages = {};
+      return;
+    }
+
+    const toNum = (v) => {
+      if (v === null || v === undefined || v === '-') return NaN;
+      return typeof v === 'number' ? v : parseFloat(v);
+    };
+
+    const keys = ['PPG', 'GPG', 'APG', 'GBPG', 'FO_Pct', 'D1_Score'];
+    const sums = {};   // { pos: { key: sum } }
+    const counts = {}; // { pos: { key: count } }
+    const nByPos = {}; // { pos: nPlayers }
+
+    state.allPlayers.forEach(p => {
+      const pos = (p.Pos || 'M').trim() || 'M';
+      nByPos[pos] = (nByPos[pos] || 0) + 1;
+
+      if (!sums[pos]) sums[pos] = {};
+      if (!counts[pos]) counts[pos] = {};
+
+      keys.forEach(k => {
+        const v = toNum(p[k]);
+        if (!Number.isFinite(v)) return;
+        sums[pos][k] = (sums[pos][k] || 0) + v;
+        counts[pos][k] = (counts[pos][k] || 0) + 1;
+      });
+    });
+
+    const avgs = {};
+    Object.keys(nByPos).forEach(pos => {
+      avgs[pos] = { n: nByPos[pos] };
+      keys.forEach(k => {
+        const c = counts[pos]?.[k] || 0;
+        avgs[pos][k] = c > 0 ? (sums[pos][k] / c) : null;
+      });
+    });
+
+    state.posAverages = avgs;
+  }
 
   // ==========================================================================
   // Position Configuration for Analytics
@@ -256,13 +388,13 @@
   // Initialization
   // ==========================================================================
   function init() {
-    // Load leaderboards ASAP (independent of table)
-    loadLeaderboards();
-
     if (!elements.playersTable || !window.PLAYER_DATA) return;
 
     // Load JSON data
     state.allPlayers = window.PLAYER_DATA;
+    state.filteredPlayers = [...state.allPlayers];
+    recomputeTiersFromScore();
+    computePositionAverages();
     state.filteredPlayers = [...state.allPlayers];
 
     // Let the browser paint before doing heavy table work
@@ -272,6 +404,7 @@
       updatePagination();
       renderCurrentPage();
       handleViewChange(); // Apply default view
+      renderPositionBreakdown(); // Render position cards
     });
   }
 
@@ -397,6 +530,19 @@
     // Export
     if (elements.exportBtn) {
       elements.exportBtn.addEventListener('click', exportToCSV);
+    }
+
+    // Export PDF
+    if (elements.exportPdfBtn) {
+      elements.exportPdfBtn.addEventListener('click', exportPlayerPdf);
+    }
+
+    // Player Navigation
+    if (elements.prevPlayer) {
+      elements.prevPlayer.addEventListener('click', () => navigateToPlayer('prev'));
+    }
+    if (elements.nextPlayer) {
+      elements.nextPlayer.addEventListener('click', () => navigateToPlayer('next'));
     }
 
     // Keyboard events
@@ -766,18 +912,10 @@
     clearAllFilters();
 
     const presets = {
-      elite_prospects: {
-        advancedFilters: { 'D1_Score': { min: 85, max: null } }
-      },
-      high_prospects: {
-        advancedFilters: { 'D1_Score': { min: 70, max: 84.9 } }
-      },
-      primary_scorers: {
-        advancedFilters: { 'PPG': { min: 3, max: null } }
-      },
-      playmakers: {
-        advancedFilters: { 'APG': { min: 1.5, max: null } }
-      },
+      elite_prospects: { tier: 'Elite' },
+      high_prospects: { tier: 'High Prospect' },
+      primary_scorers: { advancedFilters: { 'PPG': { min: 3, max: null } } },
+      playmakers: { advancedFilters: { 'APG': { min: 1.5, max: null } } },
       two_way_mids: {
         position: 'M',
         advancedFilters: { 'PPG': { min: 1, max: null }, 'GBPG': { min: 2, max: null } }
@@ -785,9 +923,6 @@
       fo_specialists: {
         position: 'FOS',
         advancedFilters: { 'FO_Pct': { min: 50, max: null } }
-      },
-      hidden_gems: {
-        advancedFilters: { 'D1_Score': { min: 60, max: null } }
       }
     };
 
@@ -807,6 +942,11 @@
         elements.presetsBar.querySelectorAll('.preset-btn').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.preset === presetName);
         });
+      }
+
+      if (preset.tier && elements.tierFilter) {
+        elements.tierFilter.value = preset.tier;
+        state.filters.tier = preset.tier;
       }
     }
   }
@@ -954,68 +1094,131 @@
   function updateStats() {
     const total = state.allPlayers.length;
     const shown = state.filteredPlayers.length;
+    const elite = state.allPlayers.reduce((acc, p) => acc + (p.D1_Tier === 'Elite' ? 1 : 0), 0);
 
     if (elements.shownCount) elements.shownCount.textContent = shown.toLocaleString();
     if (elements.totalCount) elements.totalCount.textContent = total.toLocaleString();
     if (elements.filteredResults) elements.filteredResults.textContent = shown.toLocaleString();
+    if (elements.eliteCount) elements.eliteCount.textContent = elite.toLocaleString();
   }
 
   // ==========================================================================
-  // Leaderboards
+  // Position Breakdown Cards
   // ==========================================================================
-  async function loadLeaderboards() {
-    const leaderboardConfigs = [
-      { element: elements.topProspectsList, category: 'top_prospects', statKey: 'D1_Score', label: 'Score' },
-      { element: elements.topScorersList, category: 'top_scorers', statKey: 'PPG', label: 'PPG' },
-      { element: elements.topPlaymakersList, category: 'playmakers', statKey: 'APG', label: 'APG' },
-      { element: elements.twoWayList, category: 'two_way', statKey: 'D1_Score', label: 'Score' },
-      { element: elements.faceoffList, category: 'faceoff', statKey: 'FO_Pct', label: 'FO%' },
-      { element: elements.gbLeadersList, category: 'ground_ball_leaders', statKey: 'GBPG', label: 'GBPG' }
-    ].filter(c => c.element);
+  function renderPositionBreakdown() {
+    const container = elements.positionCardsContainer;
+    if (!container || !state.allPlayers || state.allPlayers.length === 0) return;
 
-    const requests = leaderboardConfigs.map(async (config) => {
-      try {
-        const response = await fetch(`/api/leaderboard/${config.category}?limit=5`);
-        const data = await response.json();
-        if (data.leaderboard) {
-          renderLeaderboard(config.element, data.leaderboard, config.statKey, config.label);
-        } else {
-          config.element.innerHTML = '<div class="leaderboard-loading">No data available</div>';
-        }
-      } catch (error) {
-        console.error(`Error loading ${config.category} leaderboard:`, error);
-        config.element.innerHTML = '<div class="leaderboard-loading">Failed to load</div>';
+    const positions = [
+      { code: 'A', name: 'Attackman', primaryStat: 'PPG', statLabel: 'Pts/G' },
+      { code: 'M', name: 'Midfielder', primaryStat: 'PPG', statLabel: 'Pts/G' },
+      { code: 'D', name: 'Defenseman', primaryStat: 'GBPG', statLabel: 'GB/G' },
+      { code: 'LSM', name: 'Long Stick Mid', primaryStat: 'GBPG', statLabel: 'GB/G' },
+      { code: 'FOS', name: 'Faceoff Specialist', primaryStat: 'FO_Pct', statLabel: 'FO%' },
+      { code: 'G', name: 'Goalie', primaryStat: 'GB', statLabel: 'GB' }
+    ];
+
+    const cardsHtml = positions.map(pos => {
+      // Find top player at this position by D1_Score
+      const positionPlayers = state.allPlayers
+        .filter(p => p.Pos === pos.code && Number.isFinite(p.D1_Score))
+        .sort((a, b) => b.D1_Score - a.D1_Score);
+
+      const topPlayer = positionPlayers[0];
+      const playerCount = positionPlayers.length;
+
+      if (!topPlayer) {
+        return `
+          <div class="position-card">
+            <div class="position-card-header">
+              <div class="position-badge pos-${pos.code.toLowerCase()}">${pos.code}</div>
+              <div class="position-title">
+                <h3>${pos.name}</h3>
+                <span>0 players</span>
+              </div>
+            </div>
+            <div class="position-card-empty">No qualified players</div>
+          </div>
+        `;
       }
-    });
 
-    await Promise.allSettled(requests);
-  }
+      const d1Score = topPlayer.D1_Score?.toFixed(1) || '-';
+      const tierClass = tierLabelToClass(topPlayer.D1_Tier || '');
 
-  function renderLeaderboard(container, players, statKey, statLabel) {
-    if (!players || players.length === 0) {
-      container.innerHTML = '<div class="leaderboard-loading">No data available</div>';
-      return;
-    }
+      // Get primary stat value
+      let primaryStatValue = '-';
+      if (topPlayer[pos.primaryStat] !== null && topPlayer[pos.primaryStat] !== undefined) {
+        const val = topPlayer[pos.primaryStat];
+        primaryStatValue = typeof val === 'number' ? val.toFixed(1) : val;
+      }
 
-    container.innerHTML = players.map((player, index) => {
-      const rankClass = index === 0 ? 'gold' : index === 1 ? 'silver' : index === 2 ? 'bronze' : 'default';
-      const tierClass = tierLabelToClass(player.D1_Tier || '');
-      const statValue = player[statKey] !== null && player[statKey] !== undefined
-        ? (typeof player[statKey] === 'number' ? player[statKey].toFixed(1) : player[statKey])
-        : '-';
+      // Build mini stats based on position
+      let statsHtml = '';
+      if (pos.code === 'FOS') {
+        statsHtml = `
+          <div class="position-stat"><strong>${primaryStatValue}%</strong> FO</div>
+          <div class="position-stat"><strong>${topPlayer.FOW || 0}</strong> Wins</div>
+          <div class="position-stat"><strong>${topPlayer.GBPG?.toFixed(1) || '-'}</strong> GB/G</div>
+        `;
+      } else if (['D', 'LSM'].includes(pos.code)) {
+        statsHtml = `
+          <div class="position-stat"><strong>${topPlayer.GBPG?.toFixed(1) || '-'}</strong> GB/G</div>
+          <div class="position-stat"><strong>${topPlayer.GB || 0}</strong> GB</div>
+          <div class="position-stat"><strong>${topPlayer.PPG?.toFixed(1) || '-'}</strong> Pts/G</div>
+        `;
+      } else if (pos.code === 'G') {
+        statsHtml = `
+          <div class="position-stat"><strong>${topPlayer.GB || 0}</strong> GB</div>
+          <div class="position-stat"><strong>${topPlayer.GP || 0}</strong> GP</div>
+        `;
+      } else {
+        statsHtml = `
+          <div class="position-stat"><strong>${topPlayer.PPG?.toFixed(1) || '-'}</strong> Pts/G</div>
+          <div class="position-stat"><strong>${topPlayer.GPG?.toFixed(1) || '-'}</strong> G/G</div>
+          <div class="position-stat"><strong>${topPlayer.APG?.toFixed(1) || '-'}</strong> A/G</div>
+        `;
+      }
 
       return `
-        <div class="leaderboard-item">
-          <span class="leaderboard-rank ${rankClass}">${index + 1}</span>
-          <div class="leaderboard-player-info">
-            <div class="leaderboard-player-name">${player.Name || 'Unknown'}</div>
-            <div class="leaderboard-player-meta">${player.Team || ''} | ${player.Pos || ''}</div>
+        <div class="position-card" data-player-name="${topPlayer.Name}" data-player-team="${topPlayer.Team}">
+          <div class="position-card-header">
+            <div class="position-badge pos-${pos.code.toLowerCase()}">${pos.code}</div>
+            <div class="position-title">
+              <h3>${pos.name}</h3>
+              <span>${playerCount} players</span>
+            </div>
           </div>
-          <div class="leaderboard-stat">${statValue}</div>
-          <span class="tier-badge tier-${tierClass} leaderboard-tier">${player.D1_Tier || '-'}</span>
+          <div class="position-card-player">
+            <div class="position-player-info">
+              <div class="position-player-name">${topPlayer.Name}</div>
+              <div class="position-player-team">${topPlayer.Team || '-'}</div>
+              <span class="tier-badge tier-${tierClass}">${topPlayer.D1_Tier || '-'}</span>
+            </div>
+            <div class="position-player-score">
+              <div class="position-score-value">${d1Score}</div>
+              <div class="position-score-label">D1 Score</div>
+            </div>
+          </div>
+          <div class="position-card-stats">
+            ${statsHtml}
+          </div>
         </div>
       `;
     }).join('');
+
+    container.innerHTML = cardsHtml;
+
+    // Add click handlers to open player drawer
+    container.querySelectorAll('.position-card[data-player-name]').forEach(card => {
+      card.addEventListener('click', () => {
+        const playerName = card.dataset.playerName;
+        const playerTeam = card.dataset.playerTeam;
+        const player = state.allPlayers.find(p => p.Name === playerName && p.Team === playerTeam);
+        if (player) {
+          openPlayerDrawer(player);
+        }
+      });
+    });
   }
 
   // ==========================================================================
@@ -1053,10 +1256,17 @@
     // Section 5: Detailed Stats
     renderDetailedStats(player);
 
+    // NEW: Enhanced Analytics
+    renderPositionRanking(player, config);
+    renderTeamProduction(player);
+    renderStatComparisonTable(player, config);
+    renderSimilarPlayers(player);
+
     // Clear notes
     if (elements.drawerNotes) elements.drawerNotes.value = '';
 
     state.currentPlayer = player;
+    updateNavigationButtons(); // Update prev/next button states
     elements.playerDrawer.classList.add('open');
     document.body.style.overflow = 'hidden';
   }
@@ -1089,8 +1299,8 @@
       productionScore = ppgPctl * 0.15 + gpgPctl * 0.05 + apgPctl * 0.10 + gbpgPctl * 0.70;
     } else {
       productionScore = ppgPctl * config.weights.ppg +
-                        gpgPctl * config.weights.gpg +
-                        apgPctl * config.weights.apg;
+        gpgPctl * config.weights.gpg +
+        apgPctl * config.weights.apg;
       // Two-way bonus for midfielders
       if (config.weights.gb > 0 && ppgPctl >= 50 && gbpgPctl >= 50) {
         productionScore += config.weights.gb * Math.min(ppgPctl, gbpgPctl);
@@ -1195,11 +1405,11 @@
       </div>
       <div class="percentile-bars-list">
         ${stats.map(stat => {
-          const isPrimary = config.primaryStats.includes(stat.key);
-          const posValue = stat.pos || stat.league || 0;
-          const leagueValue = stat.league || 0;
+      const isPrimary = config.primaryStats.includes(stat.key);
+      const posValue = stat.pos || stat.league || 0;
+      const leagueValue = stat.league || 0;
 
-          return `
+      return `
             <div class="pctl-bar-row ${isPrimary ? 'primary-stat' : ''}">
               <div class="pctl-bar-label">
                 <span class="stat-name">${stat.label}</span>
@@ -1215,7 +1425,7 @@
               </div>
             </div>
           `;
-        }).join('')}
+    }).join('')}
       </div>
       <div class="percentile-legend">
         <span class="legend-item"><span class="dot pctl-elite"></span>Elite (90+)</span>
@@ -1244,93 +1454,126 @@
   }
 
   // --------------------------------------------------------------------------
-  // Radar Chart Renderer (Pure SVG)
+  // Position Baseline Comparison (replaces radar)
+  // Shows deltas vs the average player at the same position.
   // --------------------------------------------------------------------------
   function renderRadarChart(player, config) {
     const container = document.getElementById('drawerRadarChart');
-    if (!container) return;
+    if (!container || !player) return;
 
-    // Use position percentiles for radar
-    const ppg = player.PPG_PosPctl || player.PPG_Pctl || 0;
-    const gpg = player.GPG_PosPctl || player.GPG_Pctl || 0;
-    const apg = player.APG_PosPctl || player.APG_Pctl || 0;
-    const gbpg = player.GBPG_PosPctl || player.GBPG_Pctl || 0;
+    const pos = (player.Pos || 'M').trim() || 'M';
+    const baseline = state.posAverages?.[pos] || null;
 
-    const size = 220;
-    const cx = size / 2;
-    const cy = size / 2;
-    const r = 80;
+    const toNum = (v) => {
+      if (v === null || v === undefined || v === '-') return NaN;
+      return typeof v === 'number' ? v : parseFloat(v);
+    };
 
-    // 4 axes for standard players, 5 for FOS
-    let axes, values;
-    if (player.Pos === 'FOS') {
-      const fo = player.FO_Pct_Pctl || 50;
-      axes = ['FO%', 'PPG', 'APG', 'GBPG', 'GPG'];
-      values = [fo, ppg, apg, gbpg, gpg];
+    const fmt = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d) : '-');
+    const sign = (v) => (v > 0 ? '+' : '');
+
+    // Position-aware stat list
+    let rows;
+    if (pos === 'FOS') {
+      rows = [
+        { key: 'FO_Pct', label: 'FO%', decimals: 1, unit: '%', goodHigh: true },
+        { key: 'GBPG', label: 'GB/GM', decimals: 2, unit: '', goodHigh: true },
+        { key: 'PPG', label: 'PTS/GM', decimals: 2, unit: '', goodHigh: true },
+        { key: 'GPG', label: 'G/GM', decimals: 2, unit: '', goodHigh: true },
+        { key: 'APG', label: 'A/GM', decimals: 2, unit: '', goodHigh: true }
+      ];
+    } else if (['D', 'DM', 'LSM'].includes(pos)) {
+      rows = [
+        { key: 'GBPG', label: 'GB/GM', decimals: 2, unit: '', goodHigh: true },
+        { key: 'PPG', label: 'PTS/GM', decimals: 2, unit: '', goodHigh: true },
+        { key: 'APG', label: 'A/GM', decimals: 2, unit: '', goodHigh: true },
+        { key: 'GPG', label: 'G/GM', decimals: 2, unit: '', goodHigh: true }
+      ];
     } else {
-      axes = ['PPG', 'GPG', 'APG', 'GBPG'];
-      values = [ppg, gpg, apg, gbpg];
+      rows = [
+        { key: 'PPG', label: 'PTS/GM', decimals: 2, unit: '', goodHigh: true },
+        { key: 'GPG', label: 'G/GM', decimals: 2, unit: '', goodHigh: true },
+        { key: 'APG', label: 'A/GM', decimals: 2, unit: '', goodHigh: true },
+        { key: 'GBPG', label: 'GB/GM', decimals: 2, unit: '', goodHigh: true }
+      ];
     }
 
-    const n = axes.length;
-    const angleStep = (2 * Math.PI) / n;
-    const startAngle = -Math.PI / 2; // Start from top
+    const nText = baseline?.n ? ` (n=${baseline.n})` : '';
 
-    // Calculate points for data polygon
-    const dataPoints = values.map((v, i) => {
-      const angle = startAngle + i * angleStep;
-      const dist = (v / 100) * r;
-      return {
-        x: cx + dist * Math.cos(angle),
-        y: cy + dist * Math.sin(angle)
-      };
-    });
+    const rowHtml = rows.map(r => {
+      const raw = toNum(player[r.key]);
+      const avg = baseline ? toNum(baseline[r.key]) : NaN;
 
-    // Calculate points for axis lines and labels
-    const axisPoints = axes.map((label, i) => {
-      const angle = startAngle + i * angleStep;
-      return {
-        x: cx + r * Math.cos(angle),
-        y: cy + r * Math.sin(angle),
-        labelX: cx + (r + 25) * Math.cos(angle),
-        labelY: cy + (r + 25) * Math.sin(angle),
-        label: label
-      };
-    });
+      const hasRaw = Number.isFinite(raw);
+      const hasAvg = Number.isFinite(avg);
 
-    // Generate concentric circles (grid)
-    const gridCircles = [0.25, 0.5, 0.75, 1].map(scale =>
-      `<circle cx="${cx}" cy="${cy}" r="${r * scale}" class="radar-grid-circle"/>`
-    ).join('');
+      const delta = (hasRaw && hasAvg) ? (raw - avg) : NaN;
 
-    // Generate axis lines
-    const axisLines = axisPoints.map(p =>
-      `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" class="radar-axis"/>`
-    ).join('');
+      // Visual: center line at 50, scale by percent difference, capped.
+      // This avoids needing std dev while still showing magnitude.
+      let pctDiff = 0;
+      if (hasRaw && hasAvg && avg !== 0) pctDiff = (raw - avg) / Math.abs(avg);
+      const bar = Math.max(0, Math.min(100, 50 + pctDiff * 50));
 
-    // Generate data polygon
-    const polygonPoints = dataPoints.map(p => `${p.x},${p.y}`).join(' ');
+      // Color class based on whether delta is positive/negative.
+      // (We use existing pctl classes so it inherits your palette.)
+      let deltaClass = 'pctl-average';
+      if (!Number.isFinite(delta)) deltaClass = 'pctl-average';
+      else if (delta >= 0) deltaClass = 'pctl-high';
+      else deltaClass = 'pctl-low';
 
-    // Generate labels
-    const labels = axisPoints.map(p =>
-      `<text x="${p.labelX}" y="${p.labelY}" class="radar-label">${p.label}</text>`
-    ).join('');
+      const rawText = hasRaw ? `${fmt(raw, r.decimals)}${r.unit}` : '-';
+      const avgText = hasAvg ? `${fmt(avg, r.decimals)}${r.unit}` : '-';
+      const deltaText = Number.isFinite(delta) ? `${sign(delta)}${fmt(delta, r.decimals)}${r.unit}` : '-';
 
-    // Generate data points
-    const points = dataPoints.map(p =>
-      `<circle cx="${p.x}" cy="${p.y}" r="4" class="radar-point"/>`
-    ).join('');
+      return `
+        <div class="poscomp-row">
+          <div class="poscomp-top">
+            <div class="poscomp-label">${r.label}</div>
+            <div class="poscomp-values">
+              <span class="poscomp-raw">${rawText}</span>
+              <span class="poscomp-avg">avg ${avgText}</span>
+              <span class="poscomp-delta ${deltaClass}">${deltaText}</span>
+            </div>
+          </div>
+          <div class="poscomp-bar">
+            <div class="poscomp-bar-mid"></div>
+            <div class="poscomp-bar-fill ${deltaClass}" style="width:${bar}%;"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
 
     container.innerHTML = `
-      <svg viewBox="0 0 ${size} ${size}" class="radar-svg">
-        <g class="radar-grid">${gridCircles}</g>
-        <g class="radar-axes">${axisLines}</g>
-        <polygon points="${polygonPoints}" class="radar-data"/>
-        <g class="radar-labels">${labels}</g>
-        ${points}
-      </svg>
-      <div class="radar-caption">
-        Skill distribution compared to other ${config.name}s
+      <div class="poscomp">
+        <style>
+          .poscomp-header{margin-bottom:10px}
+          .poscomp-title{font-weight:800;font-size:14px}
+          .poscomp-sub{font-size:12px;opacity:.75;margin-top:2px}
+          .poscomp-row{margin:10px 0}
+          .poscomp-top{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+          .poscomp-label{font-weight:700;font-size:12px;opacity:.9}
+          .poscomp-values{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;justify-content:flex-end;text-align:right}
+          .poscomp-raw{font-weight:700;opacity:.9}
+          .poscomp-avg{opacity:.7}
+          .poscomp-delta{font-weight:800}
+          .poscomp-bar{position:relative;height:8px;background:rgba(0,0,0,0.08);border-radius:999px;overflow:hidden;margin-top:6px}
+          .poscomp-bar-mid{position:absolute;left:50%;top:0;bottom:0;width:2px;background:rgba(0,0,0,0.18)}
+          .poscomp-bar-fill{height:100%;border-radius:999px}
+          .poscomp-foot{margin-top:10px;font-size:11px;opacity:.7}
+        </style>
+        <div class="poscomp-header">
+          <div class="poscomp-title">Vs Position Average${nText}</div>
+          <div class="poscomp-sub">Raw output compared to the average ${config?.name || 'player'} at ${pos}.</div>
+        </div>
+
+        <div class="poscomp-body">
+          ${rowHtml}
+        </div>
+
+        <div class="poscomp-foot">
+          <span class="muted">Bar center = position average. Right = above average, left = below average.</span>
+        </div>
       </div>
     `;
   }
@@ -1483,6 +1726,459 @@
   }
 
   // ==========================================================================
+  // TIER 1 & 2 ENHANCED ANALYTICS
+  // ==========================================================================
+
+  // --------------------------------------------------------------------------
+  // Position Ranking
+  // --------------------------------------------------------------------------
+  function renderPositionRanking(player, config) {
+    const container = document.getElementById('drawerPositionRanking');
+    if (!container) return;
+
+    const pos = player.Pos || 'M';
+    const d1Score = player.D1_Score;
+
+    if (!Number.isFinite(d1Score)) {
+      container.innerHTML = '<p class="muted">Ranking data unavailable</p>';
+      return;
+    }
+
+    // Calculate position rank
+    const positionPlayers = state.allPlayers.filter(p => p.Pos === pos && Number.isFinite(p.D1_Score));
+    positionPlayers.sort((a, b) => b.D1_Score - a.D1_Score);
+
+    const rank = positionPlayers.findIndex(p => p.Name === player.Name && p.Team === player.Team) + 1;
+    const total = positionPlayers.length;
+    const percentile = total > 0 ? Math.round((1 - (rank / total)) * 100) : 0;
+
+    // League-wide rank
+    const allPlayers = state.allPlayers.filter(p => Number.isFinite(p.D1_Score));
+    allPlayers.sort((a, b) => b.D1_Score - a.D1_Score);
+    const leagueRank = allPlayers.findIndex(p => p.Name === player.Name && p.Team === player.Team) + 1;
+    const leagueTotal = allPlayers.length;
+
+    container.innerHTML = `
+      <div class="ranking-grid">
+        <div class="ranking-card primary">
+          <div class="ranking-label">Position Rank</div>
+          <div class="ranking-value">#${rank}</div>
+          <div class="ranking-context">of ${total} ${config?.name || pos}s</div>
+          <div class="ranking-percentile">${percentile}th percentile</div>
+        </div>
+        
+        <div class="ranking-card">
+          <div class="ranking-label">League Rank</div>
+          <div class="ranking-value">#${leagueRank}</div>
+          <div class="ranking-context">of ${leagueTotal} players</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // --------------------------------------------------------------------------
+  // Team Production %
+  // --------------------------------------------------------------------------
+  function renderTeamProduction(player) {
+    const container = document.getElementById('drawerTeamProduction');
+    if (!container) return;
+
+    const team = player.Team;
+    if (!team) {
+      container.innerHTML = '<p class="muted">Team data unavailable</p>';
+      return;
+    }
+
+    // Calculate team totals
+    const teammates = state.allPlayers.filter(p => p.Team === team);
+    const teamTotals = {
+      G: teammates.reduce((sum, p) => sum + (Number(p.G) || 0), 0),
+      A: teammates.reduce((sum, p) => sum + (Number(p.A) || 0), 0),
+      P: teammates.reduce((sum, p) => sum + (Number(p.P) || 0), 0),
+      GB: teammates.reduce((sum, p) => sum + (Number(p.GB) || 0), 0)
+    };
+
+    const playerStats = {
+      G: Number(player.G) || 0,
+      A: Number(player.A) || 0,
+      P: Number(player.P) || 0,
+      GB: Number(player.GB) || 0
+    };
+
+    const percentages = {
+      G: teamTotals.G > 0 ? (playerStats.G / teamTotals.G * 100) : 0,
+      A: teamTotals.A > 0 ? (playerStats.A / teamTotals.A * 100) : 0,
+      P: teamTotals.P > 0 ? (playerStats.P / teamTotals.P * 100) : 0,
+      GB: teamTotals.GB > 0 ? (playerStats.GB / teamTotals.GB * 100) : 0
+    };
+
+    container.innerHTML = `
+      <div class="team-production-header">
+        <strong>${team}</strong> Team Production Share
+      </div>
+      <div class="production-bars">
+        ${renderProductionBar('Points', percentages.P, playerStats.P, teamTotals.P)}
+        ${renderProductionBar('Goals', percentages.G, playerStats.G, teamTotals.G)}
+        ${renderProductionBar('Assists', percentages.A, playerStats.A, teamTotals.A)}
+        ${renderProductionBar('Ground Balls', percentages.GB, playerStats.GB, teamTotals.GB)}
+      </div>
+    `;
+  }
+
+  function renderProductionBar(label, percentage, playerStat, teamTotal) {
+    const pct = percentage.toFixed(1);
+    const barWidth = Math.min(100, percentage);
+    const isHigh = percentage >= 20;
+
+    return `
+      <div class="production-bar-row">
+        <div class="production-label">${label}</div>
+        <div class="production-bar-container">
+          <div class="production-bar-fill ${isHigh ? 'high' : ''}" style="width: ${barWidth}%"></div>
+        </div>
+        <div class="production-stats">
+          <span class="production-pct">${pct}%</span>
+          <span class="production-detail">(${playerStat}/${teamTotal})</span>
+        </div>
+      </div>
+    `;
+  }
+
+  // --------------------------------------------------------------------------
+  // Stat Comparison Table
+  // --------------------------------------------------------------------------
+  function renderStatComparisonTable(player, config) {
+    const container = document.getElementById('drawerStatComparison');
+    if (!container) return;
+
+    const pos = player.Pos || 'M';
+    const posAvg = state.posAverages[pos];
+
+    // League averages
+    const leagueAvg = {
+      PPG: state.allPlayers.reduce((sum, p) => sum + (Number(p.PPG) || 0), 0) / state.allPlayers.length,
+      GPG: state.allPlayers.reduce((sum, p) => sum + (Number(p.GPG) || 0), 0) / state.allPlayers.length,
+      APG: state.allPlayers.reduce((sum, p) => sum + (Number(p.APG) || 0), 0) / state.allPlayers.length,
+      GBPG: state.allPlayers.reduce((sum, p) => sum + (Number(p.GBPG) || 0), 0) / state.allPlayers.length
+    };
+
+    const stats = ['PPG', 'GPG', 'APG', 'GBPG'];
+    const rows = stats.map(stat => {
+      const playerVal = Number(player[stat]) || 0;
+      const posVal = posAvg?.[stat] || 0;
+      const leagueVal = leagueAvg[stat] || 0;
+
+      const vsPosClass = playerVal > posVal * 1.1 ? 'above' : playerVal < posVal * 0.9 ? 'below' : 'average';
+      const vsLeagueClass = playerVal > leagueVal * 1.1 ? 'above' : playerVal < leagueVal * 0.9 ? 'below' : 'average';
+
+      return `
+        <tr>
+          <td class="stat-name">${stat}</td>
+          <td class="stat-value player-stat">${playerVal.toFixed(2)}</td>
+          <td class="stat-value ${vsPosClass}">${posVal.toFixed(2)}</td>
+          <td class="stat-value ${vsLeagueClass}">${leagueVal.toFixed(2)}</td>
+        </tr>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <table class="comparison-table">
+        <thead>
+          <tr>
+            <th>Stat</th>
+            <th>Player</th>
+            <th>${config?.name || pos} Avg</th>
+            <th>League Avg</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows}
+        </tbody>
+      </table>
+      <div class="comparison-legend">
+        <span class="legend-item"><span class="dot above"></span> Above Average</span>
+        <span class="legend-item"><span class="dot average"></span> Average</span>
+        <span class="legend-item"><span class="dot below"></span> Below Average</span>
+      </div>
+    `;
+  }
+
+  // --------------------------------------------------------------------------
+  // Similar Players
+  // --------------------------------------------------------------------------
+  function renderSimilarPlayers(player) {
+    const container = document.getElementById('drawerSimilarPlayers');
+    if (!container) return;
+
+    const pos = player.Pos;
+    const d1Score = player.D1_Score;
+
+    if (!Number.isFinite(d1Score)) {
+      container.innerHTML = '<p class="muted">Similar players data unavailable</p>';
+      return;
+    }
+
+    // Find similar players (same position, similar D1 Score, different player)
+    const candidates = state.allPlayers.filter(p =>
+      p.Pos === pos &&
+      Number.isFinite(p.D1_Score) &&
+      !(p.Name === player.Name && p.Team === player.Team)
+    );
+
+    // Calculate similarity score based on D1 Score and stat profile
+    const similarities = candidates.map(p => {
+      const scoreDiff = Math.abs(p.D1_Score - d1Score);
+      const ppgDiff = Math.abs((p.PPG || 0) - (player.PPG || 0));
+      const gpgDiff = Math.abs((p.GPG || 0) - (player.GPG || 0));
+      const apgDiff = Math.abs((p.APG || 0) - (player.APG || 0));
+      const gbpgDiff = Math.abs((p.GBPG || 0) - (player.GBPG || 0));
+
+      const similarity = 100 - (scoreDiff + ppgDiff * 5 + gpgDiff * 5 + apgDiff * 5 + gbpgDiff * 2);
+
+      return { player: p, similarity };
+    });
+
+    // Get top 5 most similar
+    similarities.sort((a, b) => b.similarity - a.similarity);
+    const topSimilar = similarities.slice(0, 5);
+
+    if (topSimilar.length === 0) {
+      container.innerHTML = '<p class="muted">No similar players found</p>';
+      return;
+    }
+
+    const playersHtml = topSimilar.map((item, index) => {
+      const p = item.player;
+      const tierClass = tierLabelToClass(p.D1_Tier || '');
+
+      return `
+        <div class="similar-player-card" data-player-index="${state.allPlayers.indexOf(p)}">
+          <div class="similar-rank">${index + 1}</div>
+          <div class="similar-info">
+            <div class="similar-name">${p.Name}</div>
+            <div class="similar-meta">${p.Team} | ${p.Pos}</div>
+          </div>
+          <div class="similar-stats">
+            <div class="similar-score">D1: ${(p.D1_Score || 0).toFixed(1)}</div>
+            <span class="tier-badge tier-${tierClass} small">${p.D1_Tier || '-'}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      <div class="similar-players-header">
+        Players with similar profiles at ${pos}
+      </div>
+      <div class="similar-players-list">
+        ${playersHtml}
+      </div>
+    `;
+
+    // Add click handlers to similar player cards
+    container.querySelectorAll('.similar-player-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const playerIndex = parseInt(card.dataset.playerIndex);
+        const similarPlayer = state.allPlayers[playerIndex];
+        if (similarPlayer) {
+          openPlayerDrawer(similarPlayer);
+        }
+      });
+    });
+  }
+
+  // ==========================================================================
+  // Export Player PDF
+  // ==========================================================================
+  function exportPlayerPdf() {
+    if (!state.currentPlayer || !window.jspdf) return;
+
+    const { jsPDF } = window.jspdf;
+    const p = state.currentPlayer;
+    const pos = p.Pos || '-';
+    const config = POSITION_CONFIGS[pos] || POSITION_CONFIGS['M'];
+
+    // Create PDF (letter size)
+    const doc = new jsPDF({
+      orientation: 'portrait',
+      unit: 'pt',
+      format: 'letter'
+    });
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const margin = 50;
+    let y = 50;
+
+    // Colors
+    const green = [24, 69, 59];
+    const gray = [100, 100, 100];
+    const black = [30, 30, 30];
+
+    // Helper functions
+    const drawLine = (yPos) => {
+      doc.setDrawColor(220, 220, 220);
+      doc.setLineWidth(1);
+      doc.line(margin, yPos, pageWidth - margin, yPos);
+    };
+
+    const addSection = (title, yPos) => {
+      doc.setFontSize(11);
+      doc.setTextColor(...green);
+      doc.setFont('helvetica', 'bold');
+      doc.text(title, margin, yPos);
+      return yPos + 20;
+    };
+
+    // === HEADER ===
+    doc.setFontSize(28);
+    doc.setTextColor(...black);
+    doc.setFont('helvetica', 'bold');
+    doc.text(p.Name || 'Unknown Player', margin, y);
+    y += 28;
+
+    doc.setFontSize(14);
+    doc.setTextColor(...gray);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`${p.Team || '-'} | ${config.name} (${pos})`, margin, y);
+    y += 35;
+
+    drawLine(y);
+    y += 25;
+
+    // === D1 PROSPECT SCORE ===
+    doc.setFontSize(12);
+    doc.setTextColor(...gray);
+    doc.setFont('helvetica', 'normal');
+    doc.text('D1 PROSPECT SCORE', margin, y);
+    y += 22;
+
+    doc.setFontSize(48);
+    doc.setTextColor(...green);
+    doc.setFont('helvetica', 'bold');
+    doc.text(p.D1_Score?.toFixed(1) || '-', margin, y);
+
+    // Tier badge next to score
+    const tierText = p.D1_Tier || '-';
+    doc.setFontSize(14);
+    doc.setTextColor(...gray);
+    doc.setFont('helvetica', 'normal');
+    doc.text(tierText, margin + 80, y - 15);
+
+    y += 35;
+    drawLine(y);
+    y += 30;
+
+    // === SEASON STATS ===
+    y = addSection(`SEASON STATS (${p.GP || 0} Games Played)`, y);
+
+    const seasonStats = [
+      ['Goals', p.G || 0],
+      ['Assists', p.A || 0],
+      ['Points', p.P || 0],
+      ['Ground Balls', p.GB || 0]
+    ];
+
+    if (pos === 'FOS' || (p.FOW && p.FOW > 0)) {
+      seasonStats.push(['Faceoffs Won', p.FOW || 0]);
+      seasonStats.push(['Faceoff %', (p.FO_Pct?.toFixed(1) || '-') + '%']);
+    }
+
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+
+    const colWidth = (pageWidth - margin * 2) / 2;
+    seasonStats.forEach((stat, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const xPos = margin + col * colWidth;
+      const yPos = y + row * 22;
+
+      doc.setTextColor(...gray);
+      doc.text(stat[0] + ':', xPos, yPos);
+      doc.setTextColor(...black);
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(stat[1]), xPos + 100, yPos);
+      doc.setFont('helvetica', 'normal');
+    });
+
+    y += Math.ceil(seasonStats.length / 2) * 22 + 20;
+    drawLine(y);
+    y += 30;
+
+    // === PER GAME STATS ===
+    y = addSection('PER GAME AVERAGES', y);
+
+    const perGameStats = [
+      ['Points/Game', p.PPG?.toFixed(2) || '-'],
+      ['Goals/Game', p.GPG?.toFixed(2) || '-'],
+      ['Assists/Game', p.APG?.toFixed(2) || '-'],
+      ['Ground Balls/Game', p.GBPG?.toFixed(2) || '-']
+    ];
+
+    perGameStats.forEach((stat, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const xPos = margin + col * colWidth;
+      const yPos = y + row * 22;
+
+      doc.setTextColor(...gray);
+      doc.setFont('helvetica', 'normal');
+      doc.text(stat[0] + ':', xPos, yPos);
+      doc.setTextColor(...black);
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(stat[1]), xPos + 120, yPos);
+    });
+
+    y += Math.ceil(perGameStats.length / 2) * 22 + 20;
+    drawLine(y);
+    y += 30;
+
+    // === PERCENTILE RANKINGS ===
+    const ppgPctl = p.PPG_PosPctl || p.PPG_Pctl;
+    const gpgPctl = p.GPG_PosPctl || p.GPG_Pctl;
+    const apgPctl = p.APG_PosPctl || p.APG_Pctl;
+    const gbpgPctl = p.GBPG_PosPctl || p.GBPG_Pctl;
+
+    if (ppgPctl || gpgPctl || apgPctl || gbpgPctl) {
+      y = addSection('POSITION PERCENTILES', y);
+
+      const pctlStats = [];
+      if (ppgPctl) pctlStats.push(['Points/Game', `${ppgPctl.toFixed(0)}th`]);
+      if (gpgPctl) pctlStats.push(['Goals/Game', `${gpgPctl.toFixed(0)}th`]);
+      if (apgPctl) pctlStats.push(['Assists/Game', `${apgPctl.toFixed(0)}th`]);
+      if (gbpgPctl) pctlStats.push(['Ground Balls/Game', `${gbpgPctl.toFixed(0)}th`]);
+
+      pctlStats.forEach((stat, i) => {
+        const col = i % 2;
+        const row = Math.floor(i / 2);
+        const xPos = margin + col * colWidth;
+        const yPos = y + row * 22;
+
+        doc.setTextColor(...gray);
+        doc.setFont('helvetica', 'normal');
+        doc.text(stat[0] + ':', xPos, yPos);
+        doc.setTextColor(...green);
+        doc.setFont('helvetica', 'bold');
+        doc.text(stat[1], xPos + 120, yPos);
+      });
+
+      y += Math.ceil(pctlStats.length / 2) * 22 + 20;
+    }
+
+    // === FOOTER ===
+    const footerY = doc.internal.pageSize.getHeight() - 40;
+    doc.setFontSize(9);
+    doc.setTextColor(150, 150, 150);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Generated by CrosseIQ D1 Prospect Finder', margin, footerY);
+    doc.text(new Date().toLocaleDateString(), pageWidth - margin - 60, footerY);
+
+    // Save the PDF
+    const fileName = `${(p.Name || 'player').replace(/\s+/g, '_')}_scouting_report.pdf`;
+    doc.save(fileName);
+  }
+
+  // ==========================================================================
   // Export
   // ==========================================================================
   function exportToCSV() {
@@ -1517,14 +2213,64 @@
   }
 
   // ==========================================================================
+  // Player Navigation
+  // ==========================================================================
+  function navigateToPlayer(direction) {
+    if (!state.currentPlayer) return;
+
+    const currentIndex = state.filteredPlayers.findIndex(
+      p => p.Name === state.currentPlayer.Name && p.Team === state.currentPlayer.Team
+    );
+
+    if (currentIndex === -1) return;
+
+    const newIndex = direction === 'next' ? currentIndex + 1 : currentIndex - 1;
+
+    if (newIndex >= 0 && newIndex < state.filteredPlayers.length) {
+      const nextPlayer = state.filteredPlayers[newIndex];
+      openPlayerDrawer(nextPlayer);
+    }
+
+    // Update button states
+    updateNavigationButtons();
+  }
+
+  function updateNavigationButtons() {
+    if (!state.currentPlayer || !elements.prevPlayer || !elements.nextPlayer) return;
+
+    const currentIndex = state.filteredPlayers.findIndex(
+      p => p.Name === state.currentPlayer.Name && p.Team === state.currentPlayer.Team
+    );
+
+    if (currentIndex === -1) return;
+
+    elements.prevPlayer.disabled = currentIndex <= 0;
+    elements.nextPlayer.disabled = currentIndex >= state.filteredPlayers.length - 1;
+  }
+
+  // ==========================================================================
   // Keyboard Handling
   // ==========================================================================
   function handleKeyDown(e) {
+    // Ignore if typing in input/textarea
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
     if (e.key === 'Escape') {
       if (elements.advancedFiltersModal?.classList.contains('open')) {
         closeAdvancedFiltersModal();
       } else if (elements.playerDrawer?.classList.contains('open')) {
         closePlayerDrawer();
+      }
+    }
+
+    // Arrow key navigation in player drawer
+    if (elements.playerDrawer?.classList.contains('open')) {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateToPlayer('prev');
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigateToPlayer('next');
       }
     }
   }
@@ -1534,7 +2280,7 @@
   // ==========================================================================
   function debounce(fn, delay) {
     let timeoutId;
-    return function(...args) {
+    return function (...args) {
       clearTimeout(timeoutId);
       timeoutId = setTimeout(() => fn.apply(this, args), delay);
     };

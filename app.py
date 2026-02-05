@@ -4,9 +4,16 @@ import sqlite3
 import pandas as pd
 import numpy as np
 import time
+from dotenv import load_dotenv
+import os
 
 # Initialize Flask app
 app = Flask(__name__)
+
+load_dotenv()
+
+db_password = os.getenv("DB_PASSWORD")
+api_key = os.getenv("API_KEY")
 
 # =============================================================================
 # CACHING

@@ -1,29 +1,30 @@
 from flask import Flask, render_template, request, jsonify
 import webbrowser
-import sqlite3
 import pandas as pd
 import numpy as np
 import time
 from dotenv import load_dotenv
 import os
+from sqlalchemy import text
 
 # Initialize Flask app
 app = Flask(__name__)
 
 load_dotenv()
 
-db_password = os.getenv("DB_PASSWORD")
-api_key = os.getenv("API_KEY")
+# Import TiDB engine from data/db.py
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'data'))
+from db import engine
 
-# =============================================================================
+
 # CACHING
-# =============================================================================
 
 _player_cache = {}
 CACHE_TTL = 300  # 5 minutes
 
 
-def get_cached_player_data(db_file):
+def get_cached_player_data(league='mcla'):
     """
     Return cached data if fresh, otherwise recalculate.
     Significantly improves performance by avoiding expensive percentile
@@ -32,13 +33,13 @@ def get_cached_player_data(db_file):
     global _player_cache
     now = time.time()
 
-    cache_key = db_file
+    cache_key = league
     if (cache_key in _player_cache and
         now - _player_cache[cache_key]['timestamp'] < CACHE_TTL):
         return _player_cache[cache_key]['data'], _player_cache[cache_key]['summary']
 
     # Recalculate
-    df, summary = prepare_player_data(db_file)
+    df, summary = prepare_player_data(league)
     _player_cache[cache_key] = {
         'data': df,
         'summary': summary,
@@ -47,46 +48,61 @@ def get_cached_player_data(db_file):
 
     return df, summary
 
-# =============================================================================
+
 # DATA LOADING
-# =============================================================================
 
-def get_all_players_combined(db_file):
-    """
-    Load all players from all team tables into a single DataFrame.
-    Adds Team column derived from table name.
-    """
-    conn = sqlite3.connect(db_file)
-    cursor = conn.cursor()
 
-    # Get all table names (excluding sqlite internal tables)
-    cursor.execute("""
-        SELECT name FROM sqlite_master
-        WHERE type='table' AND name NOT LIKE 'sqlite_%';
+def get_all_players_combined(league='mcla'):
+    """
+    Load all players from TiDB with their latest snapshots.
+    Returns DataFrame with columns mapped to match existing code expectations.
+    """
+    # For now we only support MCLA, but this can be extended
+    # to filter by league when that data is added to the schema
+
+    query = text("""
+        SELECT
+            p.player_name AS Name,
+            t.team_name AS Team,
+            p.position AS Pos,
+            p.profile_url,
+            ps.jersey_number AS Jersey,
+            ps.goals AS G,
+            ps.assists AS A,
+            ps.points AS P,
+            ps.shots AS SH,
+            ps.ground_balls AS GB,
+            ps.caused_turnovers AS CTO,
+            ps.faceoff_wins AS FOW,
+            ps.faceoff_losses AS FOL,
+            ps.season
+        FROM players p
+        JOIN teams t ON p.team_id = t.id
+        JOIN player_snapshots ps ON ps.player_id = p.id
+        WHERE ps.season = 2025
+        ORDER BY t.team_name, p.player_name
     """)
-    tables = [row[0] for row in cursor.fetchall()]
 
-    all_players = []
-    for table in tables:
-        try:
-            df = pd.read_sql_query(f'SELECT * FROM "{table}"', conn)
-            # Convert table name to display name (e.g., "georgia_tech" -> "Georgia Tech")
-            team_name = table.replace('_', ' ').title()
-            df['Team'] = team_name
-            all_players.append(df)
-        except Exception:
-            continue
+    with engine.connect() as conn:
+        result = conn.execute(query)
+        rows = result.fetchall()
+        columns = result.keys()
 
-    conn.close()
+    if not rows:
+        return pd.DataFrame()
 
-    if all_players:
-        return pd.concat(all_players, ignore_index=True)
-    return pd.DataFrame()
+    df = pd.DataFrame(rows, columns=columns)
+
+    # TODO: GP (games played) is not in TiDB schema yet
+    # For now, estimate GP based on having any stats, or set a default
+    # This should be added to player_snapshots table and scraper
+    df['GP'] = 10  # Placeholder - update scraper to capture actual GP
+
+    return df
 
 
-# =============================================================================
+
 # CALCULATED STATISTICS
-# =============================================================================
 
 def calculate_derived_stats(df):
     """
@@ -128,9 +144,7 @@ def calculate_derived_stats(df):
     return df
 
 
-# =============================================================================
 # PERCENTILE RANKINGS
-# =============================================================================
 
 def calculate_percentiles(df):
     """
@@ -196,9 +210,7 @@ def calculate_percentiles(df):
     return df
 
 
-# =============================================================================
 # D1 PROSPECT SCORE
-# =============================================================================
 
 def calculate_d1_prospect_score(df):
     """
@@ -317,14 +329,11 @@ def calculate_d1_prospect_score(df):
 
     return df
 
-
-# =============================================================================
 # DATA PIPELINE
-# =============================================================================
 
-def prepare_player_data(db_file):
+def prepare_player_data(league='mcla'):
     """Full pipeline to prepare player data for display."""
-    df = get_all_players_combined(db_file)
+    df = get_all_players_combined(league)
 
     if df.empty:
         return df, {}
@@ -363,9 +372,8 @@ def prepare_player_data(db_file):
     return df[available_cols], summary
 
 
-# =============================================================================
+
 # ROUTES
-# =============================================================================
 
 @app.route('/')
 @app.route('/home')
@@ -376,18 +384,13 @@ def home():
 @app.route('/scouting')
 def scouting():
     league = request.args.get('league', 'mcla').lower()
-    db_files = {
-        'mcla': 'data/player_stats.sqlite3',
-        'd2': 'data/player_stats_d2.sqlite3',
-        'd3': 'data/player_stats_d3.sqlite3'
-    }
-    db_file = db_files.get(league)
-    if not db_file:
+    supported_leagues = ['mcla', 'd2', 'd3']
+    if league not in supported_leagues:
         return f"Error: Unsupported league '{league}'. Supported leagues are mcla, d2, d3."
 
     try:
         # Use cached data to avoid expensive recalculation
-        df, summary = get_cached_player_data(db_file)
+        df, summary = get_cached_player_data(league)
 
         if df.empty:
             return render_template('scouting.html', players=[], league=league, summary={})
@@ -409,15 +412,9 @@ def scouting():
 @app.route('/api/teams')
 def get_teams():
     league = request.args.get('league', 'mcla').lower()
-    db_files = {
-        'mcla': 'data/player_stats.sqlite3',
-    }
-    db_file = db_files.get(league)
-    if not db_file:
-        return jsonify({"error": f"Unsupported league '{league}'"}), 400
 
     try:
-        df = get_all_players_combined(db_file)
+        df = get_all_players_combined(league)
         teams = sorted(df['Team'].unique().tolist())
         return jsonify({"teams": teams})
     except Exception as e:
@@ -427,11 +424,11 @@ def get_teams():
 @app.route('/api/leaderboard/<category>')
 def get_leaderboard(category):
     """API endpoint for leaderboard data."""
-    db_file = 'data/player_stats.sqlite3'
+    league = request.args.get('league', 'mcla').lower()
 
     try:
         # Use cached data to avoid expensive recalculation
-        df, _ = get_cached_player_data(db_file)
+        df, _ = get_cached_player_data(league)
 
         if df.empty:
             return jsonify({'leaderboard': []})
@@ -508,16 +505,15 @@ def contact():
         return f"Error loading template: {e}"
 
 
-def check_db_tables():
+def check_db_connection():
+    """Check TiDB connection and print table counts."""
     try:
-        conn = sqlite3.connect('data/player_stats.sqlite3')
-        cursor = conn.cursor()
-        cursor.execute("SELECT name FROM sqlite_master WHERE type='table';")
-        tables = cursor.fetchall()
-        print(f"Database contains {len(tables)} team tables")
-        conn.close()
+        with engine.connect() as conn:
+            teams = conn.execute(text("SELECT COUNT(*) FROM teams")).scalar()
+            players = conn.execute(text("SELECT COUNT(*) FROM players")).scalar()
+            print(f"TiDB connected: {teams} teams, {players} players")
     except Exception as e:
-        print(f"Error accessing database: {e}")
+        print(f"Error connecting to TiDB: {e}")
 
 
 # Run the app
@@ -528,5 +524,5 @@ if __name__ == "__main__":
         webbrowser.open(url)
     except:
         print("Could not open browser automatically.")
-    check_db_tables()
+    check_db_connection()
     app.run(host='127.0.0.1', port=4000, debug=True)

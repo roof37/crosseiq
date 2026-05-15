@@ -211,7 +211,7 @@
         <div class="header-actions">
           <button type="button" class="player-nav-btn" id="prevPlayer">← Previous</button>
           <button type="button" class="player-nav-btn" id="nextPlayer">Next →</button>
-          <button type="button" class="drawer-close" id="closePlayerDrawer">✕ Close</button>
+          <button type="button" class="drawer-close" id="closePlayerDrawer" aria-label="Close player details">Close</button>
         </div>
       </div>
     </div>
@@ -269,14 +269,14 @@
         <!-- NEW ANALYTICS: Position Ranking & Team Production - 2 Columns -->
         <div class="stats-grid-2col">
           <div class="drawer-section">
-            <h4>📊 Position Ranking</h4>
+            <h4><span aria-hidden="true">📊</span> Position Ranking</h4>
             <div id="drawerPositionRanking">
               <!-- Position ranking filled by JS -->
             </div>
           </div>
 
           <div class="drawer-section">
-            <h4>🎯 Team Production Share</h4>
+            <h4><span aria-hidden="true">🎯</span> Team Production Share</h4>
             <div id="drawerTeamProduction">
               <!-- Team production % filled by JS -->
             </div>
@@ -285,7 +285,7 @@
 
         <!-- NEW ANALYTICS: Stat Comparison Table - Full Width -->
         <div class="drawer-section">
-          <h4>📈 Statistical Comparison</h4>
+          <h4><span aria-hidden="true">📈</span> Statistical Comparison</h4>
           <div id="drawerStatComparison">
             <!-- Stat comparison table filled by JS -->
           </div>
@@ -293,7 +293,7 @@
 
         <!-- NEW ANALYTICS: Similar Players - Full Width -->
         <div class="drawer-section">
-          <h4>👥 Similar Players</h4>
+          <h4><span aria-hidden="true">👥</span> Similar Players</h4>
           <div id="drawerSimilarPlayers">
             <!-- Similar players filled by JS -->
           </div>
@@ -326,7 +326,7 @@
   <div class="modal-dialog" role="dialog" aria-modal="true">
     <div class="modal-header">
       <h2 class="modal-title">Advanced Statistics Filters</h2>
-      <button type="button" class="modal-close-btn" id="closeAdvancedFilters">×</button>
+      <button type="button" class="modal-close-btn" id="closeAdvancedFilters" aria-label="Close advanced filters">&times;</button>
     </div>
 
     <div class="modal-body">

@@ -249,7 +249,7 @@ def main():
             "https://mcla.us/teams/california_san_diego/2025/stats",
             "https://mcla.us/teams/cal-state-san-marcos/2025/stats",
             "https://mcla.us/teams/loyola-marymount/2025/stats",
-            "https://mcla.us/teams/california-irvine/2025/stats",
+            "https://mcla.us/teams/uc-irvine/2025/stats",
             "https://mcla.us/teams/claremont/2025/stats",
             "https://mcla.us/teams/cal-state-fullerton/2025/stats",
             "https://mcla.us/teams/uc-riverside/2025/stats",

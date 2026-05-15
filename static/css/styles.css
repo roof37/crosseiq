@@ -418,6 +418,18 @@ body.page-scouting {
   background: var(--scout-bg);
 }
 
+.preset-btn.active {
+  background: var(--green);
+  color: var(--white);
+  border-color: var(--green);
+  box-shadow: 0 2px 4px rgba(24, 69, 59, 0.25);
+}
+
+.preset-btn.active:hover {
+  background: var(--green-dark);
+  border-color: var(--green-dark);
+}
+
 /* Active filter chips */
 .active-filters {
   display: flex;

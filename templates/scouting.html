@@ -3,28 +3,16 @@
 {% set body_class = "page-scouting" %}
 
 {% block content %}
-
 <section class="scouting-shell">
-  <!-- Top Bar with League Selection -->
-  <div class="top-bar">
-    <nav class="league-tabs" role="navigation" aria-label="League Navigation">
-      <a href="/scouting?league=mcla" class="active">MCLA</a>
-    </nav>
-    <div class="top-actions">
-      <button type="button" class="btn btn-secondary" id="exportBtn">
-        Export CSV
-      </button>
-    </div>
-  </div>
-
-  <!-- Dashboard Header -->
-  <div class="dashboard-header">
+  <header class="dashboard-header">
     <div class="header-content">
       <div class="header-title-section">
+        <p class="eyebrow">CrosseIQ Scouting</p>
         <h1>D1 Prospect Finder</h1>
-        <p>Discover hidden gems across all {{ summary.total_teams|default(0) }} MCLA teams</p>
+        <p>Discover hidden gems across all {{ summary.total_teams|default(0) }} MCLA teams.</p>
       </div>
-      <div class="header-stats">
+
+      <div class="header-stats" aria-label="Scouting summary">
         <div class="stat-item">
           <span class="stat-value" id="totalPlayers">{{ summary.total_players|default('-') }}</span>
           <span class="stat-label">Total Players</span>
@@ -43,26 +31,31 @@
         </div>
       </div>
     </div>
-  </div>
+  </header>
 
-  <!-- Position Breakdown -->
-  <div class="position-breakdown-section">
-    <div class="position-breakdown-header">
-      <h2>Top Prospect by Position</h2>
-      <p>Best D1 prospect at each position — click to view full profile</p>
-    </div>
-    <div class="position-cards-container" id="positionCardsContainer">
-      <!-- Cards rendered by JavaScript -->
-    </div>
-  </div>
+  <section class="toolbar" aria-label="Dashboard controls">
+    <nav class="league-tabs" aria-label="League navigation">
+      <a href="/scouting?league=mcla" class="active">MCLA</a>
+    </nav>
 
-  <!-- Filter Panel -->
-  <div class="filter-panel">
+    <div class="top-actions">
+      <button type="button" class="btn btn-secondary" id="exportBtn">Export CSV</button>
+    </div>
+  </section>
+
+  <section class="position-breakdown-section" aria-labelledby="position-breakdown-title">
+    <div class="section-header">
+      <h2 id="position-breakdown-title">Top Prospect by Position</h2>
+      <p>Best D1 prospect at each position.</p>
+    </div>
+
+    <div class="position-cards-container" id="positionCardsContainer"></div>
+  </section>
+
+  <section class="filter-panel" aria-labelledby="filters-title">
     <div class="filter-section-title">
-      <h3>Find Players</h3>
-      <button type="button" class="btn btn-ghost" id="clearFiltersBtn">
-        Clear All
-      </button>
+      <h3 id="filters-title">Find Players</h3>
+      <button type="button" class="btn btn-ghost" id="clearFiltersBtn">Clear All</button>
     </div>
 
     <div class="filters-grid">
@@ -116,7 +109,6 @@
       </button>
     </div>
 
-    <!-- Presets: 1-click scouting questions -->
     <div class="presets-bar" id="presetsBar" aria-label="Scouting presets">
       <button type="button" class="preset-btn" data-preset="elite_prospects">Elite Prospects</button>
       <button type="button" class="preset-btn" data-preset="high_prospects">High Prospects</button>
@@ -126,31 +118,26 @@
       <button type="button" class="preset-btn" data-preset="fo_specialists">FO Specialists</button>
       <button type="button" class="preset-btn" data-preset="hidden_gems">Hidden Gems</button>
     </div>
-  </div>
+  </section>
 
-  <!-- Results Summary -->
-  <div class="results-bar">
+  <section class="results-bar" aria-label="Results summary">
     <div class="results-info d-flex flex-column gap-sm">
       <div>
         Showing <strong id="shownCount">0</strong> of <strong id="totalCount">0</strong> players
       </div>
       <div class="active-filters" id="activeFilterChips" aria-label="Active filters"></div>
     </div>
-    <div class="results-actions">
-      <button type="button" class="btn btn-secondary" id="sortBtn">
-        Custom Sort
-      </button>
-      <button type="button" class="btn btn-secondary" id="columnsBtn">
-        Columns
-      </button>
-    </div>
-  </div>
 
-  <!-- Table -->
-  <div class="table-container">
+    <div class="results-actions">
+      <button type="button" class="btn btn-secondary" id="sortBtn">Custom Sort</button>
+      <button type="button" class="btn btn-secondary" id="columnsBtn">Columns</button>
+    </div>
+  </section>
+
+  <section class="table-container" aria-label="Player results">
     <div class="table-hint" id="tableHint">Sorted by D1 Prospect Score. Click any row to see player details.</div>
+
     {% if players %}
-      <!-- JSON data for client-side pagination -->
       <script id="playerDataScript">
         window.PLAYER_DATA = {{ players | tojson | safe }};
         window.PLAYER_COLUMNS = {{ players[0].keys() | list | tojson | safe }};
@@ -164,24 +151,17 @@
             {% endfor %}
           </tr>
         </thead>
-        <tbody id="playersTableBody">
-          <!-- Rows rendered by JavaScript for performance -->
-        </tbody>
+        <tbody id="playersTableBody"></tbody>
       </table>
 
-      <!-- Pagination Controls -->
       <div class="pagination-controls" id="paginationControls">
-        <button type="button" class="btn btn-secondary" id="prevPage" disabled>
-          ← Previous
-        </button>
+        <button type="button" class="btn btn-secondary" id="prevPage" disabled>← Previous</button>
         <span class="pagination-info">
           <span id="pageInfo">Page 1 of 1</span>
           <span class="pagination-total" id="paginationTotal">(0 players)</span>
         </span>
-        <button type="button" class="btn btn-secondary" id="nextPage" disabled>
-          Next →
-        </button>
-        <select id="pageSizeSelect" class="pagination-size">
+        <button type="button" class="btn btn-secondary" id="nextPage" disabled>Next →</button>
+        <select id="pageSizeSelect" class="pagination-size" aria-label="Rows per page">
           <option value="50" selected>50 per page</option>
           <option value="100">100 per page</option>
           <option value="200">200 per page</option>
@@ -190,252 +170,145 @@
       </div>
     {% else %}
       <div class="empty-state">
-        <p class="empty-state__text">No player data available for this league</p>
+        <p class="empty-state__text">No player data available for this league.</p>
       </div>
     {% endif %}
-  </div>
+  </section>
 </section>
 
-<!-- Player Detail Full-Page View -->
 <div class="drawer-root" id="playerDrawer" aria-hidden="true">
   <div class="drawer-backdrop" id="playerDrawerBackdrop"></div>
+
   <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="Player details">
-    
-    <!-- Enhanced Header with Navigation -->
-    <div class="drawer-header">
+    <header class="drawer-header">
       <div class="drawer-content-wrapper">
         <div>
           <h2 class="drawer-title" id="drawerPlayerName">Player</h2>
           <p class="drawer-subtitle" id="drawerPlayerMeta">—</p>
         </div>
+
         <div class="header-actions">
           <button type="button" class="player-nav-btn" id="prevPlayer">← Previous</button>
           <button type="button" class="player-nav-btn" id="nextPlayer">Next →</button>
           <button type="button" class="drawer-close" id="closePlayerDrawer" aria-label="Close player details">Close</button>
         </div>
       </div>
-    </div>
+    </header>
 
-    <!-- Main Content with Multi-Column Layout -->
     <div class="drawer-body">
       <div class="drawer-content-wrapper">
-        
-        <!-- Top Stats Row - 3 Columns -->
         <div class="stats-grid">
-          <!-- Section 1: D1 Score with Explanation -->
-          <div class="drawer-section score-section">
+          <section class="drawer-section score-section">
             <h4>D1 Prospect Score</h4>
-            <div id="drawerScoreBreakdown">
-              <!-- Score + formula breakdown filled by JS -->
-            </div>
-          </div>
+            <div id="drawerScoreBreakdown"></div>
+          </section>
 
-          <!-- Section 2: Percentile Comparison Bars -->
-          <div class="drawer-section">
+          <section class="drawer-section">
             <h4>Performance Percentiles</h4>
-            <div id="drawerPercentileBars">
-              <!-- Horizontal bar charts filled by JS -->
-            </div>
-          </div>
+            <div id="drawerPercentileBars"></div>
+          </section>
 
-          <!-- Section 3: Skill Profile Radar Chart -->
-          <div class="drawer-section">
+          <section class="drawer-section">
             <h4>Skill Profile</h4>
-            <div id="drawerRadarChart">
-              <!-- SVG radar chart filled by JS -->
-            </div>
-          </div>
+            <div id="drawerRadarChart"></div>
+          </section>
         </div>
 
-        <!-- Analysis Row - 2 Columns -->
         <div class="stats-grid-2col">
-          <!-- Section 4: Auto-Generated Scouting Analysis -->
-          <div class="drawer-section">
+          <section class="drawer-section">
             <h4>Scouting Analysis</h4>
-            <div id="drawerAnalysis">
-              <!-- Strengths, concerns, position context filled by JS -->
-            </div>
-          </div>
+            <div id="drawerAnalysis"></div>
+          </section>
 
-          <!-- Section 5: Detailed Stats -->
-          <div class="drawer-section">
+          <section class="drawer-section">
             <h4>Detailed Statistics</h4>
-            <div id="drawerDetailedStats">
-              <!-- All raw stats filled by JS -->
-            </div>
-          </div>
+            <div id="drawerDetailedStats"></div>
+          </section>
         </div>
 
-        <!-- NEW ANALYTICS: Position Ranking & Team Production - 2 Columns -->
         <div class="stats-grid-2col">
-          <div class="drawer-section">
-            <h4><span aria-hidden="true">📊</span> Position Ranking</h4>
-            <div id="drawerPositionRanking">
-              <!-- Position ranking filled by JS -->
-            </div>
-          </div>
+          <section class="drawer-section">
+            <h4>Position Ranking</h4>
+            <div id="drawerPositionRanking"></div>
+          </section>
 
-          <div class="drawer-section">
-            <h4><span aria-hidden="true">🎯</span> Team Production Share</h4>
-            <div id="drawerTeamProduction">
-              <!-- Team production % filled by JS -->
-            </div>
-          </div>
+          <section class="drawer-section">
+            <h4>Team Production Share</h4>
+            <div id="drawerTeamProduction"></div>
+          </section>
         </div>
 
-        <!-- NEW ANALYTICS: Stat Comparison Table - Full Width -->
-        <div class="drawer-section">
-          <h4><span aria-hidden="true">📈</span> Statistical Comparison</h4>
-          <div id="drawerStatComparison">
-            <!-- Stat comparison table filled by JS -->
-          </div>
-        </div>
+        <section class="drawer-section">
+          <h4>Statistical Comparison</h4>
+          <div id="drawerStatComparison"></div>
+        </section>
 
-        <!-- NEW ANALYTICS: Similar Players - Full Width -->
-        <div class="drawer-section">
-          <h4><span aria-hidden="true">👥</span> Similar Players</h4>
-          <div id="drawerSimilarPlayers">
-            <!-- Similar players filled by JS -->
-          </div>
-        </div>
+        <section class="drawer-section">
+          <h4>Similar Players</h4>
+          <div id="drawerSimilarPlayers"></div>
+        </section>
 
-        <!-- Notes Section - Full Width -->
-        <div class="drawer-section">
+        <section class="drawer-section">
           <h4>Scouting Notes</h4>
           <textarea id="drawerNotes" rows="6" class="drawer-notes" placeholder="Add scouting notes..."></textarea>
-        </div>
-
+        </section>
       </div>
     </div>
 
-    <!-- Footer Actions -->
-    <div class="drawer-footer">
+    <footer class="drawer-footer">
       <div class="drawer-content-wrapper">
         <button type="button" class="btn btn-secondary" id="compareBtn">Compare Players</button>
         <button type="button" class="btn btn-primary" id="exportPdfBtn">Export PDF</button>
         <button type="button" class="btn btn-secondary" id="shortlistBtn">Add to Watchlist</button>
       </div>
-    </div>
-
+    </footer>
   </aside>
 </div>
 
-<!-- Advanced Filters Modal -->
 <div class="modal-root" id="advancedFiltersModal" aria-hidden="true">
   <div class="modal-backdrop"></div>
-  <div class="modal-dialog" role="dialog" aria-modal="true">
-    <div class="modal-header">
-      <h2 class="modal-title">Advanced Statistics Filters</h2>
+
+  <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="advanced-filters-title">
+    <header class="modal-header">
+      <h2 class="modal-title" id="advanced-filters-title">Advanced Statistics Filters</h2>
       <button type="button" class="modal-close-btn" id="closeAdvancedFilters" aria-label="Close advanced filters">&times;</button>
-    </div>
+    </header>
 
     <div class="modal-body">
-      <div class="filter-section">
-        <h3>D1 Prospect Score</h3>
-        <div class="filter-row">
-          <span class="filter-row-label">D1 Score (0-100)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-d1score-min" step="any" min="0" max="100">
-            <span>Max</span><input type="number" id="adv-d1score-max" step="any" min="0" max="100">
-          </div>
-        </div>
-      </div>
+      {% set filter_groups = [
+        ("D1 Prospect Score", [("D1 Score (0-100)", "d1score", 0, 100)]),
+        ("Offensive Stats", [("Goals (G)", "g", 0, none), ("Assists (A)", "a", 0, none), ("Points (P)", "p", 0, none), ("Points / Game (PPG)", "ppg", 0, none), ("Goals / Game (GPG)", "gpg", 0, none), ("Assists / Game (APG)", "apg", 0, none)]),
+        ("Hustle Stats", [("Ground Balls (GB)", "gb", 0, none), ("GB / Game (GBPG)", "gbpg", 0, none)]),
+        ("Faceoff Stats", [("Faceoffs Won (FOW)", "fow", 0, none), ("Faceoff % (FO%)", "fopct", 0, 100)])
+      ] %}
 
-      <div class="filter-section">
-        <h3>Offensive Stats</h3>
-        <div class="filter-row">
-          <span class="filter-row-label">Goals (G)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-g-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-g-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Assists (A)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-a-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-a-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Points (P)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-p-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-p-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Points / Game (PPG)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-ppg-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-ppg-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Goals / Game (GPG)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-gpg-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-gpg-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Assists / Game (APG)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-apg-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-apg-max" step="any" min="0">
-          </div>
-        </div>
-      </div>
-
-      <div class="filter-section">
-        <h3>Hustle Stats</h3>
-        <div class="filter-row">
-          <span class="filter-row-label">Ground Balls (GB)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-gb-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-gb-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">GB / Game (GBPG)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-gbpg-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-gbpg-max" step="any" min="0">
-          </div>
-        </div>
-      </div>
-
-      <div class="filter-section">
-        <h3>Faceoff Stats</h3>
-        <div class="filter-row">
-          <span class="filter-row-label">Faceoffs Won (FOW)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-fow-min" step="any" min="0">
-            <span>Max</span><input type="number" id="adv-fow-max" step="any" min="0">
-          </div>
-        </div>
-        <div class="filter-row">
-          <span class="filter-row-label">Faceoff % (FO%)</span>
-          <div class="filter-row-inputs">
-            <span>Min</span><input type="number" id="adv-fopct-min" step="any" min="0" max="100">
-            <span>Max</span><input type="number" id="adv-fopct-max" step="any" min="0" max="100">
-          </div>
-        </div>
-      </div>
+      {% for group_title, filters in filter_groups %}
+        <section class="filter-section">
+          <h3>{{ group_title }}</h3>
+          {% for label, key, min_value, max_value in filters %}
+            <div class="filter-row">
+              <span class="filter-row-label">{{ label }}</span>
+              <div class="filter-row-inputs">
+                <span>Min</span>
+                <input type="number" id="adv-{{ key }}-min" step="any"{% if min_value is not none %} min="{{ min_value }}"{% endif %}{% if max_value is not none %} max="{{ max_value }}"{% endif %}>
+                <span>Max</span>
+                <input type="number" id="adv-{{ key }}-max" step="any"{% if min_value is not none %} min="{{ min_value }}"{% endif %}{% if max_value is not none %} max="{{ max_value }}"{% endif %}>
+              </div>
+            </div>
+          {% endfor %}
+        </section>
+      {% endfor %}
     </div>
 
-    <div class="modal-footer">
-      <div class="d-flex align-center gap-md">
-        <span class="muted font-sm" id="advancedFiltersStatus">Set ranges then click Apply.</span>
-      </div>
+    <footer class="modal-footer">
+      <span class="muted font-sm" id="advancedFiltersStatus">Set ranges then click Apply.</span>
       <div class="d-flex gap-md">
         <button type="button" class="btn btn-secondary" id="resetAdvancedFilters">Reset</button>
         <button type="button" class="btn btn-primary" id="applyAdvancedFilters">Apply</button>
       </div>
-    </div>
+    </footer>
   </div>
 </div>
-
 {% endblock %}
 
 {% block scripts %}

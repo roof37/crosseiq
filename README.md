@@ -1,2 +1,2 @@
 # crosseiq
-scouting dashboard for lacrosse
+scouting dashboard for club lacrosse (MCLA)
